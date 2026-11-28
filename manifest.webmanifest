@@ -1,0 +1,25 @@
+{
+  "name": "BetLove — Киберспорт, Спорт и Игры 24/7",
+  "short_name": "BetLove",
+  "description": "Неоновый облачный симулятор киберспортивных ставок и игр 24/7",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#060811",
+  "theme_color": "#060811",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23080b14'/%3E%3Cpath d='M256 420C256 420 84 312 84 188C84 128 130 84 188 84C222 84 246 102 256 122C266 102 290 84 324 84C382 84 428 128 428 188C428 312 256 420 256 420Z' stroke='%23f43f5e' stroke-width='34' fill='rgba(244,63,94,0.2)'/%3E%3Cpath d='M105 292L332 148L280 226L416 186L186 338L238 258L105 292Z' fill='%2322d3ee'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23080b14'/%3E%3Cpath d='M256 420C256 420 84 312 84 188C84 128 130 84 188 84C222 84 246 102 256 122C266 102 290 84 324 84C382 84 428 128 428 188C428 312 256 420 256 420Z' stroke='%23f43f5e' stroke-width='34' fill='rgba(244,63,94,0.2)'/%3E%3Cpath d='M105 292L332 148L280 226L416 186L186 338L238 258L105 292Z' fill='%2322d3ee'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
