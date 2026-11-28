@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BetLove">
+<link rel="manifest" href="./manifest.webmanifest">
 <title>BetLove — Киберспорт, Спорт и Игры 24/7</title>
 <link id="appFavicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23080b14'/%3E%3Cpath d='M256 420C256 420 84 312 84 188C84 128 130 84 188 84C222 84 246 102 256 122C266 102 290 84 324 84C382 84 428 128 428 188C428 312 256 420 256 420Z' stroke='%23f43f5e' stroke-width='34' fill='rgba(244,63,94,0.2)'/%3E%3Cpath d='M105 292L332 148L280 226L416 186L186 338L238 258L105 292Z' fill='%2322d3ee'/%3E%3C/svg%3E">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -264,6 +265,7 @@
   }
   .icon-action-btn:hover { border-color: var(--accent); color: var(--accent); box-shadow: var(--glow-accent); }
   .icon-action-btn.spin-active { border-color: var(--accent); color: var(--accent); }
+  .icon-action-btn.pwa-btn { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 
   .cloud-secret-pill {
     display: inline-flex; align-items: center; gap: 6px;
@@ -376,7 +378,7 @@
   .wheel-outer-rim { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, var(--accent), #f43f5e, #a855f7, #10b981, var(--accent)); padding: 8px; box-shadow: 0 0 36px rgba(var(--accent-rgb), 0.25), inset 0 0 14px rgba(0, 0, 0, 0.8); }
   .wheel-outer-rim.spinning-glow { box-shadow: 0 0 52px rgba(var(--accent-rgb), 0.6), 0 0 24px rgba(168, 85, 247, 0.5); }
   .wheel-inner-bed { width: 100%; height: 100%; border-radius: 50%; background: #090d18; position: relative; overflow: hidden; }
-  #fortuneWheelCanvas { width: 100%; height: 100%; border-radius: 50%; display: block; will-change: transform; }
+  #fortuneWheelCanvas { width: 100%; height: 100%; border-radius: 50%; display: block; }
   .wheel-pointer { position: absolute; top: -11px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 26px solid var(--accent); filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.85)); z-index: 15; }
   .wheel-hub { position: absolute; width: 56px; height: 56px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #232d4b, #0d1221); border: 3px solid var(--accent); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.85); display: flex; align-items: center; justify-content: center; font-size: 20px; z-index: 12; pointer-events: none; }
   .wheel-odds-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px; }
@@ -470,48 +472,40 @@
   }
   .mine-cell.dim { opacity: 0.55; }
 
-  /* 24/7 Дабл */
-  .double-track-wrap {
-    position: relative;
-    overflow: hidden;
-    border-radius: 14px;
-    border: 1px solid var(--border-strong);
-    background: #070b15;
-    padding: 14px 0;
-    margin: 10px 0 12px;
+  /* 24/7 Дабл — Кольцо на 15 секторов */
+  .double-history-bar {
+    display: flex; align-items: center; gap: 5px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; scrollbar-width: none;
   }
-  .double-center-pin {
-    position: absolute;
-    top: 0; bottom: 0; left: 50%;
-    width: 3px;
-    transform: translateX(-50%);
-    background: var(--yellow);
-    box-shadow: 0 0 14px var(--yellow);
-    z-index: 10;
+  .double-history-bar::-webkit-scrollbar { display: none; }
+  .dbl-hist-dot {
+    min-width: 24px; height: 24px; border-radius: 50%; font-size: 10px; font-weight: 900;
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
   }
-  .double-strip {
-    display: flex;
-    gap: 6px;
-    will-change: transform;
-    padding-left: 50%;
+  .dbl-hist-dot.red { background: linear-gradient(145deg, #f43f5e, #be123c); color: #fff; box-shadow: 0 0 8px rgba(244, 63, 94, 0.45); }
+  .dbl-hist-dot.black { background: #1e293b; color: #e2e8f0; border: 1px solid rgba(148,163,184,0.35); }
+  .dbl-hist-dot.green { background: linear-gradient(145deg, #10b981, #fbbf24); color: #05130d; box-shadow: 0 0 10px rgba(16, 185, 129, 0.6); }
+
+  .double-ring-stage {
+    position: relative; width: 266px; height: 266px; margin: 8px auto 14px;
+    display: flex; align-items: center; justify-content: center;
   }
-  .dbl-tile {
-    width: 58px;
-    height: 58px;
-    flex-shrink: 0;
-    border-radius: 11px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    font-weight: 900;
-    font-size: 15px;
-    color: #fff;
-    border: 1px solid rgba(255,255,255,0.14);
+  #doubleRingCanvas { width: 100%; height: 100%; border-radius: 50%; display: block; }
+  .double-center-hub {
+    position: absolute; width: 118px; height: 118px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #19223a, #090d18);
+    border: 2px solid var(--border-strong);
+    box-shadow: inset 0 0 18px rgba(0,0,0,0.85), var(--glow-accent);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 8px; z-index: 10; pointer-events: none;
   }
-  .dbl-tile.red { background: linear-gradient(145deg, #f43f5e, #be123c); }
-  .dbl-tile.black { background: linear-gradient(145deg, #1e293b, #0f172a); border-color: rgba(148,163,184,0.3); }
-  .dbl-tile.green { background: linear-gradient(145deg, #10b981, #047857); box-shadow: 0 0 14px rgba(16,185,129,0.45); }
+  .double-pools-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 10px;
+  }
+  .dbl-pool-card {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 11px; padding: 8px;
+  }
+  .dbl-pool-head { display: flex; justify-content: space-between; font-size: 11px; font-weight: 800; margin-bottom: 5px; }
+  .dbl-pool-row { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--text-dim); padding: 2px 0; }
 
   /* Нарды */
   .nardy-stage { background: radial-gradient(circle at 50% 35%, #132c33 0%, #0b101d 75%); border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 15px 14px; margin-bottom: 10px; }
@@ -683,7 +677,7 @@
   .sheet-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.82); backdrop-filter: blur(6px); z-index: 80; display: none; align-items: flex-end; justify-content: center; }
   .sheet-backdrop.open { display: flex; }
   #createSheetBackdrop { z-index: 105; }
-  #promoInfoSheetBackdrop, #playerShowcaseBackdrop, #settingsSheetBackdrop, #secretAdminBackdrop { z-index: 130; }
+  #promoInfoSheetBackdrop, #playerShowcaseBackdrop, #settingsSheetBackdrop, #secretAdminBackdrop, #reportUserBackdrop { z-index: 130; }
   #rulesSheetBackdrop { z-index: 9800; }
   #fullLeaderboardBackdrop { z-index: 120; }
 
@@ -891,6 +885,12 @@
   </div>
 
   <div class="topbar-right">
+    <button id="pwaInstallBtn" class="icon-action-btn pwa-btn hidden" onclick="installBetLovePwa()" title="Установить BetLove как приложение в Chrome">
+      <span>📲</span><span class="mobile-hide-lbl" style="font-size:11px;">Приложение</span>
+    </button>
+
+    <button id="topSoundBtn" class="icon-action-btn" onclick="toggleQuickSound()" title="Включить/выключить звуки">🔊</button>
+
     <button id="manualSyncBtn" class="icon-action-btn" onclick="triggerManualSync()" title="Синхронизировать линию и запустить GitHub Actions">
       <span>↻</span><span class="mobile-hide-lbl" style="font-size:11px;">Синк</span>
     </button>
@@ -1014,7 +1014,7 @@
         <div id="eventsContainer"></div>
       </div>
 
-      <!-- Раздел 24/7: Crash, Мины 5x5, Дабл и Нарды -->
+      <!-- Раздел 24/7: Crash, Мины 5x5, Дабл (кольцо 15 секторов) и Нарды -->
       <div id="games247Wrapper" class="hidden">
         <div class="mode-switch-4">
           <button class="mode-btn active" id="g247BtnCrash" onclick="setGame247('crash')">🚀 Краш</button>
@@ -1023,7 +1023,7 @@
           <button class="mode-btn" id="g247BtnNardy" onclick="setGame247('nardy')">🎲 Нарды</button>
         </div>
 
-        <!-- 1. NEON CRASH -->
+        <!-- 1. NEON CRASH (с серверным пингом 0.10-0.25 сек и фиксацией кэфа при нажатии) -->
         <div id="game247CrashBox">
           <div class="crash-arena">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
@@ -1104,35 +1104,62 @@
           </div>
         </div>
 
-        <!-- 3. ДАБЛ -->
+        <!-- 3. ДАБЛ (КОЛЬЦО НА 15 СЕКТОРОВ + ХОЛОСТОЙ ХОД + ТАЙМЕР НАБОРА) -->
         <div id="game247DoubleBox" class="hidden">
           <div class="panel">
             <div class="panel-title">
-              <span>🎡 Neon Double • x2 / x2 / x14</span>
-              <span class="fb-badge num" id="doubleStatusBadge">Готово</span>
+              <span>🎡 Neon Double • Кольцо 15 секторов</span>
+              <span class="fb-badge num" id="doubleHistoryStats">🔴 0 • ⚫ 0 • 🟢 0</span>
             </div>
-            <div class="panel-sub">Красное (x2), Чёрное (x2) или Зелёное Зеро (x14).</div>
+            <div class="panel-sub">7 Красных (2x), 7 Чёрных (2x) и 1 Зелёный (14x) • Остановка в случайной точке сектора.</div>
 
-            <div class="double-track-wrap">
-              <div class="double-center-pin"></div>
-              <div class="double-strip" id="doubleStrip"></div>
+            <div class="double-history-bar num" id="doubleHistoryBar"></div>
+
+            <div class="double-ring-stage">
+              <div class="wheel-pointer"></div>
+              <canvas id="doubleRingCanvas" width="320" height="320"></canvas>
+              <div class="double-center-hub">
+                <div style="font-size:10px;color:var(--text-dim);font-weight:700;" id="doublePhaseLabel">Набор ставок</div>
+                <div style="font-size:21px;font-weight:950;color:var(--accent);" class="num" id="doubleTimerLabel">10.0с</div>
+                <div style="font-size:9.5px;color:var(--text-dim);" id="doubleSubHint">Успей зарядить</div>
+              </div>
             </div>
 
             <div class="field">
               <label class="label">Ставка (BC)</label>
-              <input id="doubleStakeInput" type="number" min="1" value="100" class="input num">
+              <div style="display:flex;gap:6px;">
+                <input id="doubleStakeInput" type="number" min="1" value="100" class="input num" style="flex:1;">
+                <button class="btn btn-secondary btn-sm" onclick="document.getElementById('doubleStakeInput').value=50">50</button>
+                <button class="btn btn-secondary btn-sm" onclick="document.getElementById('doubleStakeInput').value=250">250</button>
+                <button class="btn btn-secondary btn-sm" onclick="document.getElementById('doubleStakeInput').value=Math.max(1,(Number(document.getElementById('doubleStakeInput').value)||100)*2)">x2</button>
+              </div>
             </div>
 
             <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px;">
-              <button class="btn" id="dblBtnRed" style="background:linear-gradient(135deg,#f43f5e,#be123c);color:#fff;padding:12px 6px;" onclick="playDoubleSpin('red')">
-                🟥 Красное x2
+              <button class="btn" id="dblBtnRed" style="background:linear-gradient(135deg,#f43f5e,#be123c);color:#fff;padding:12px 6px;" onclick="placeDoubleBet('red')">
+                🟥 Красное 2x
               </button>
-              <button class="btn" id="dblBtnGreen" style="background:linear-gradient(135deg,#10b981,#047857);color:#fff;padding:12px 6px;" onclick="playDoubleSpin('green')">
-                🟩 Зеро x14
+              <button class="btn" id="dblBtnGreen" style="background:linear-gradient(135deg,#10b981,#d97706);color:#fff;padding:12px 6px;" onclick="placeDoubleBet('green')">
+                🟩 Зеро 14x
               </button>
-              <button class="btn" id="dblBtnBlack" style="background:linear-gradient(135deg,#1e293b,#0f172a);border:1px solid var(--border-strong);color:#fff;padding:12px 6px;" onclick="playDoubleSpin('black')">
-                ⬛ Чёрное x2
+              <button class="btn" id="dblBtnBlack" style="background:linear-gradient(135deg,#1e293b,#0f172a);border:1px solid var(--border-strong);color:#fff;padding:12px 6px;" onclick="placeDoubleBet('black')">
+                ⬛ Чёрное 2x
               </button>
+            </div>
+
+            <div class="double-pools-grid num">
+              <div class="dbl-pool-card">
+                <div class="dbl-pool-head"><span style="color:#fda4af;">Красный</span><span id="dblPoolRedSum">0 BC</span></div>
+                <div id="dblPoolRedList"></div>
+              </div>
+              <div class="dbl-pool-card">
+                <div class="dbl-pool-head"><span style="color:var(--yellow);">Зелёный</span><span id="dblPoolGreenSum">0 BC</span></div>
+                <div id="dblPoolGreenList"></div>
+              </div>
+              <div class="dbl-pool-card">
+                <div class="dbl-pool-head"><span>Чёрный</span><span id="dblPoolBlackSum">0 BC</span></div>
+                <div id="dblPoolBlackList"></div>
+              </div>
             </div>
           </div>
         </div>
@@ -1261,11 +1288,11 @@
 
       <div class="wheel-casino-card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-          <strong style="font-size:15px;color:#fff;">🎡 Колесо Удачи</strong>
+          <strong style="font-size:15px;color:#fff;">🎡 Колесо Удачи (пропорциональные клинья)</strong>
           <span class="fb-badge num" id="wheelStatusBadge">Готово</span>
         </div>
         <div style="font-size:12px;color:var(--text-dim);margin-bottom:8px;">
-          Можно крутить в любое время • Награда до <strong style="color:var(--accent);">1500 BC</strong> начисляется раз в 20ч.
+          Ширина каждого сектора равна его реальному шансу • <strong style="color:var(--yellow);">1500 BC = узкий клин 3.6° (1%)</strong>
         </div>
 
         <div class="wheel-stage">
@@ -1279,10 +1306,10 @@
         </div>
 
         <div class="wheel-odds-strip num">
-          <div class="w-chance-pill"><div style="font-weight:900;color:#fff;">100 BC</div><div style="font-size:10px;color:var(--text-dim);">Шанс 60%</div></div>
-          <div class="w-chance-pill"><div style="font-weight:900;color:#38bdf8;">250 BC</div><div style="font-size:10px;color:var(--text-dim);">Шанс 30%</div></div>
-          <div class="w-chance-pill"><div style="font-weight:900;color:#c084fc;">500 BC</div><div style="font-size:10px;color:var(--text-dim);">Шанс 9%</div></div>
-          <div class="w-chance-pill jackpot"><div style="font-weight:900;color:var(--yellow);">1500 BC</div><div style="font-size:10px;color:var(--yellow);">Шанс 1%</div></div>
+          <div class="w-chance-pill"><div style="font-weight:900;color:#fff;">100 BC</div><div style="font-size:10px;color:var(--text-dim);">60% (216°)</div></div>
+          <div class="w-chance-pill"><div style="font-weight:900;color:#38bdf8;">250 BC</div><div style="font-size:10px;color:var(--text-dim);">30% (108°)</div></div>
+          <div class="w-chance-pill"><div style="font-weight:900;color:#c084fc;">500 BC</div><div style="font-size:10px;color:var(--text-dim);">9% (32.4°)</div></div>
+          <div class="w-chance-pill jackpot"><div style="font-weight:900;color:var(--yellow);">1500 BC</div><div style="font-size:10px;color:var(--yellow);">1% (3.6°)</div></div>
         </div>
 
         <button class="btn btn-gold btn-full" id="spinWheelBtn" onclick="spinFortuneWheel()" style="font-size:14px;padding:12px;">
@@ -1292,7 +1319,7 @@
 
       <div class="panel" style="border-color: var(--border-strong);">
         <div class="panel-title">
-          <span>🎟 Промокоды на Фрибеты</span>
+          <span>🎟 Активация промокода на Фрибеты</span>
           <div style="display:flex;align-items:center;gap:6px;">
             <button type="button" class="btn btn-secondary btn-sm" onclick="openPromoInfoModal()">Как получить?</button>
             <span class="fb-badge num" id="farmFreebetBadge">0 ФР</span>
@@ -1301,6 +1328,45 @@
         <div class="row-2" style="margin-top:8px;">
           <input id="promoCodeInput" class="input" placeholder="Введи промокод..." style="text-transform:uppercase;font-family:monospace;font-size:12.5px;">
           <button class="btn btn-gold" id="redeemPromoBtn" onclick="redeemPromoCode()">Активировать</button>
+        </div>
+      </div>
+
+      <!-- Создание пользовательского дроп-промокода за BC (курс 1 к 1, минимум 3 активации) -->
+      <div class="panel" style="border-color: rgba(34, 211, 238, 0.35);">
+        <div class="panel-title">
+          <span>🎁 Создать дроп-промокод за BC</span>
+          <span class="fb-badge num">1 к 1 • от 3 мест</span>
+        </div>
+        <div class="panel-sub">Раздай фрибеты друзьям или в общий чат. Минимум 3 активации, свой код активировать нельзя.</div>
+        <div class="row-2">
+          <div class="field">
+            <label class="label">Название промокода</label>
+            <input id="userPromoCodeInp" class="input" placeholder="GOSHA5" maxlength="16" style="text-transform:uppercase;font-family:monospace;">
+          </div>
+          <div class="field">
+            <label class="label">Номинал на 1 чел (25–500 ФР)</label>
+            <input id="userPromoRewardInp" type="number" min="25" max="500" value="100" class="input num" oninput="updateUserPromoCost()">
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label class="label">Активаций (от 3 до 50)</label>
+            <input id="userPromoUsesInp" type="number" min="3" max="50" value="5" class="input num" oninput="updateUserPromoCost()">
+          </div>
+          <div class="field">
+            <label class="label">Итого спишется с баланса</label>
+            <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:9px 12px;font-weight:900;color:var(--accent);" class="num" id="userPromoCostBox">500 BC</div>
+          </div>
+        </div>
+        <label class="rules-check-row" style="margin-bottom:10px;">
+          <input type="checkbox" id="userPromoAnnounceCheck" checked>
+          <span>📢 Опубликовать дроп-промокод в общий чат игроков</span>
+        </label>
+        <button class="btn btn-primary btn-full" id="createUserPromoBtn" onclick="createUserDropPromo()">🎁 Создать дроп-промокод</button>
+
+        <div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--border);">
+          <div style="font-size:11.5px;font-weight:800;color:var(--text-dim);margin-bottom:6px;">Мои созданные промокоды:</div>
+          <div id="myUserPromosList" style="display:flex;flex-direction:column;gap:6px;"></div>
         </div>
       </div>
 
@@ -1367,14 +1433,15 @@
 
       <div id="adminUsersModBox" class="panel hidden" style="border-color: var(--border-strong);">
         <div class="panel-title">
-          <span style="color:var(--accent);">🛡 Админ: управление игроками</span>
-          <button class="btn btn-secondary btn-sm" onclick="loadAdminUsers()">↻ Обновить</button>
+          <span style="color:var(--accent);">🛡 Админ: управление игроками и жалобы</span>
+          <button class="btn btn-secondary btn-sm" onclick="loadAdminUsers(); loadAdminReports();">↻ Обновить</button>
         </div>
-        <div class="mode-switch" style="margin-bottom:10px;">
-          <button type="button" class="mode-btn active" id="modTabAllUsers" onclick="setAdminModTab('all')">👥 Все игроки</button>
-          <button type="button" class="mode-btn" id="modTabBannedList" onclick="setAdminModTab('banned')">📋 Лист забаненных</button>
+        <div class="mode-switch-3" style="margin-bottom:10px;">
+          <button type="button" class="mode-btn active" id="modTabAllUsers" onclick="setAdminModTab('all')">👥 Игроки</button>
+          <button type="button" class="mode-btn" id="modTabReportsList" onclick="setAdminModTab('reports')">🚩 Жалобы <span class="nav-pill-count num" id="adminReportsCount">0</span></button>
+          <button type="button" class="mode-btn" id="modTabBannedList" onclick="setAdminModTab('banned')">📋 Баны</button>
         </div>
-        <div class="row-2" style="margin-bottom:10px;">
+        <div class="row-2" id="adminUserSearchRow" style="margin-bottom:10px;">
           <input id="adminUserSearchInput" class="input" placeholder="Поиск по нику или IP..." oninput="loadAdminUsers()">
           <button class="btn btn-secondary" onclick="loadAdminUsers()">🔍 Найти</button>
         </div>
@@ -1389,7 +1456,7 @@
         <button class="btn btn-danger btn-sm btn-full" onclick="logoutCloudUser()">🚪 Выйти из аккаунта</button>
       </div>
 
-      <div class="build-footer">Сборка приложения: 3.1 Neon • 24/7 & Cloud Sync</div>
+      <div class="build-footer">Сборка приложения: 3.2 Neon • PWA & Physical Sound</div>
     </div>
 
   </main>
@@ -1468,7 +1535,24 @@
   <button class="nav-item" data-tab="stats" onclick="switchTab('stats')"><span class="nav-icon">🏆</span><span>Топ</span></button>
 </nav>
 
-<!-- Модалка настроек интерфейса + GitHub Actions токен с глазиком и кнопкой Сохранить -->
+<!-- Модалка жалобы на игрока в Топе -->
+<div id="reportUserBackdrop" class="sheet-backdrop" onclick="closeSheetOnBackdrop(event, 'reportUserBackdrop')">
+  <div class="sheet" style="max-width:410px;">
+    <div class="sheet-handle"></div>
+    <div class="panel-title" style="margin-bottom:8px;">
+      <span>🚩 Жалоба на <strong style="color:var(--accent);" id="reportTargetNick">@player</strong></span>
+      <button class="btn btn-secondary btn-sm" onclick="closeSheet('reportUserBackdrop')">✕</button>
+    </div>
+    <div class="panel-sub">Выбери причину. Жалоба сразу попадёт в очередь модератора и администраторов.</div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <button class="btn btn-secondary btn-full" onclick="submitUserReport('Мультиаккаунтинг / перелив баланса')">👥 Мультиаккаунтинг / перелив баланса</button>
+      <button class="btn btn-secondary btn-full" onclick="submitUserReport('Неприемлемый никнейм')">🤬 Неприемлемый никнейм</button>
+      <button class="btn btn-secondary btn-full" onclick="submitUserReport('Подозрение на бота / накрутку')">🤖 Подозрение на бота / накрутку</button>
+    </div>
+  </div>
+</div>
+
+<!-- Модалка настроек интерфейса + GitHub Actions токен -->
 <div id="settingsSheetBackdrop" class="sheet-backdrop" onclick="closeSheetOnBackdrop(event, 'settingsSheetBackdrop')">
   <div class="sheet">
     <div class="sheet-handle"></div>
@@ -1522,8 +1606,8 @@
 
     <div class="setting-row">
       <div>
-        <div style="font-weight:800;">Звуковые эффекты</div>
-        <div style="font-size:11px;color:var(--text-dim);">Мягкие тактильные звуки при кликах и победах</div>
+        <div style="font-weight:800;">Физические звуковые эффекты</div>
+        <div style="font-size:11px;color:var(--text-dim);">Щелчки флиппера рулетки, саб-бас краша и отклики</div>
       </div>
       <input type="checkbox" id="uiSoundCheck" checked style="width:18px;height:18px;accent-color:var(--accent);" onchange="saveUiSettings()">
     </div>
@@ -1531,7 +1615,7 @@
     <div id="adminGhDispatchSetting" class="hidden" style="margin-top:12px;padding-top:12px;border-top:1px dashed var(--border-strong);">
       <div style="font-size:12.5px;font-weight:800;color:var(--accent);margin-bottom:4px;">👑 Прямой запуск GitHub Actions (по кнопке «↻ Синк»)</div>
       <div style="font-size:11px;color:var(--text-dim);margin-bottom:8px;">
-        Токен хранится локально в браузере. При нажатии «↻ Синк» запускает <strong>sync.yml</strong> в <strong>gosalapov85-oss/BetLove</strong>.
+        Токен хранится локально в браузере. При нажатии «↻ Синк» запускает <strong>sync.yml</strong> в <strong>gosalapsov85-oss/BetLove</strong>.
       </div>
       <div style="display:flex;gap:6px;align-items:center;">
         <input id="ghPatInput" type="password" class="input" placeholder="Вставь ghp_... токен..." style="flex:1;font-family:monospace;font-size:12px;">
@@ -1655,15 +1739,14 @@ const NARDY_TOTAL_LINES = [
   { line: 9.5, underOdd: 1.14, overOdd: 5.7 }
 ];
 
+// Пропорциональные сектора 20-часовой рулетки (сумма prob = 1.00; 1% = 3.6°)
 const WHEEL_SECTORS = [
-  { label: '100', color: '#162038', textColor: '#f8fafc' },
-  { label: '250', color: '#0891b2', textColor: '#ffffff' },
-  { label: '100', color: '#1e293b', textColor: '#f8fafc' },
-  { label: '500', color: '#7e22ce', textColor: '#ffffff' },
-  { label: '100', color: '#162038', textColor: '#f8fafc' },
-  { label: '250', color: '#0891b2', textColor: '#ffffff' },
-  { label: '100', color: '#1e293b', textColor: '#f8fafc' },
-  { label: '1500', color: '#d97706', textColor: '#fffbeb' }
+  { label: '100', prob: 0.30, reward: 100, color: '#162038', textColor: '#f8fafc' },
+  { label: '250', prob: 0.15, reward: 250, color: '#0891b2', textColor: '#ffffff' },
+  { label: '100', prob: 0.30, reward: 100, color: '#1e293b', textColor: '#f8fafc' },
+  { label: '500', prob: 0.09, reward: 500, color: '#7e22ce', textColor: '#ffffff' },
+  { label: '250', prob: 0.15, reward: 250, color: '#0e7490', textColor: '#ffffff' },
+  { label: '1500', prob: 0.01, reward: 1500, color: '#f59e0b', textColor: '#120a00' } // ровно 3.6° (1%)
 ];
 
 let currentUser = null;
@@ -1674,8 +1757,11 @@ let allPlayersBets = [];
 let adminRequestsList = [];
 let leaderboardList = [];
 let adminUsersCache = [];
+let adminReportsCache = [];
+let myUserPromosCache = [];
 let chatMessages = [];
 let chatSubscribed = false;
+let reportTargetUser = null;
 
 let lbCurrentPage = 1;
 let adminModTab = 'all';
@@ -1695,8 +1781,11 @@ let couponWallet = 'bc';
 let authMode = 'login';
 let isRulesReadOnlyModal = false;
 
+// Колесо 20ч: холостой ход + пропорциональные клинья
 let wheelCurrentRotation = 0;
 let isWheelSpinning = false;
+let wheelLastTickSector = -1;
+
 let cloudPillTapCount = 0;
 let cloudPillTapTimer = null;
 let soundEnabled = true;
@@ -1713,6 +1802,7 @@ let isNardyRolling = false;
 let nardyCurrentRed = 5;
 let nardyCurrentYellow = 2;
 
+// Crash с серверным пингом 0.10-0.25 сек и фиксацией кэфа при нажатии
 let crashState = 'waiting';
 let crashCountdown = 15.0;
 let crashCurrentMult = 1.00;
@@ -1720,6 +1810,8 @@ let crashTargetPoint = 1.00;
 let crashBetPlaced = false;
 let crashBetStake = 0;
 let crashCashedOut = false;
+let crashPendingCashout = false;
+let crashLockedMult = 0;
 let crashHistory = [1.00, 2.41, 1.38, 6.85, 1.12, 3.19];
 let crashLoopTimer = null;
 
@@ -1730,41 +1822,174 @@ let minesBoard = [];
 let minesRevealed = [];
 let minesSafeOpened = 0;
 
-let isDoubleSpinning = false;
-const DOUBLE_PATTERN = ['green','red','black','red','black','red','black','red','black','red','black','red','black','red','black'];
+// Дабл — кольцо на 15 секторов (7 красных 2x, 7 чёрных 2x, 1 зелёный 14x) + таймер набора + холостой ход
+const DOUBLE_SECTORS = [
+  { id: 0, color: 'green', label: '14x', fill: '#10b981' },
+  { id: 1, color: 'red', label: '2x', fill: '#e11d48' },
+  { id: 2, color: 'black', label: '2x', fill: '#1e293b' },
+  { id: 3, color: 'red', label: '2x', fill: '#e11d48' },
+  { id: 4, color: 'black', label: '2x', fill: '#1e293b' },
+  { id: 5, color: 'red', label: '2x', fill: '#e11d48' },
+  { id: 6, color: 'black', label: '2x', fill: '#1e293b' },
+  { id: 7, color: 'red', label: '2x', fill: '#e11d48' },
+  { id: 8, color: 'black', label: '2x', fill: '#1e293b' },
+  { id: 9, color: 'red', label: '2x', fill: '#e11d48' },
+  { id: 10, color: 'black', label: '2x', fill: '#1e293b' },
+  { id: 11, color: 'red', label: '2x', fill: '#e11d48' },
+  { id: 12, color: 'black', label: '2x', fill: '#1e293b' },
+  { id: 13, color: 'red', label: '2x', fill: '#e11d48' },
+  { id: 14, color: 'black', label: '2x', fill: '#1e293b' }
+];
+let dblRingAngle = 0;
+let dblPhase = 'betting'; // betting | spinning | result
+let dblTimer = 10.0;
+let dblBets = { red: [], green: [], black: [] };
+let dblHistory = ['red', 'black', 'red', 'green', 'black', 'red', 'black', 'red', 'red', 'black'];
+let dblLastTickIdx = -1;
 
 function isOwnerDebokiy() { return String(userProfile?.username || '').toLowerCase() === 'debokiy'; }
 function isEffectiveAdmin() { return isOwnerDebokiy() || Boolean(userProfile && userProfile.is_admin); }
 
-function playUiTone(type = 'click') {
-  if (!soundEnabled) return;
-  try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.connect(gain); gain.connect(ctx.destination);
-    if (type === 'win') {
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(520, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.16);
-      gain.gain.setValueAtTime(0.08, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
-      osc.start(); osc.stop(ctx.currentTime + 0.22);
-    } else if (type === 'boom') {
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(160, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(48, ctx.currentTime + 0.24);
-      gain.gain.setValueAtTime(0.09, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
-      osc.start(); osc.stop(ctx.currentTime + 0.25);
-    } else {
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(640, ctx.currentTime);
-      gain.gain.setValueAtTime(0.035, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.06);
-      osc.start(); osc.stop(ctx.currentTime + 0.06);
+// =========================================================
+// ФИЗИЧЕСКИЙ САУНД-ДИЗАЙН (БЕЗ ИИШНЫХ ПИСКОВ)
+// =========================================================
+const Sfx = {
+  ctx: null,
+  noiseBuf: null,
+  init() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      const len = this.ctx.sampleRate;
+      this.noiseBuf = this.ctx.createBuffer(1, len, len);
+      const out = this.noiseBuf.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        b0 = 0.997 * b0 + w * 0.029;
+        b1 = 0.985 * b1 + w * 0.032;
+        b2 = 0.950 * b2 + w * 0.048;
+        out[i] = (b0 + b1 + b2 + w * 0.16) * 0.55;
+      }
     }
-  } catch (e) {}
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+  },
+  // Короткий пластиково-деревянный щелчок флиппера рулетки
+  tick(pitch = 1) {
+    if (!soundEnabled) return;
+    this.init();
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuf;
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1700 * pitch, t);
+    bp.Q.setValueAtTime(4.5, t);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.24, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.02);
+    src.connect(bp); bp.connect(g); g.connect(this.ctx.destination);
+    src.start(t); src.stop(t + 0.024);
+    triggerHaptic(6);
+  },
+  // Тактильный поп-клик свитча
+  click() {
+    if (!soundEnabled) return;
+    this.init();
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(280, t);
+    osc.frequency.exponentialRampToValueAtTime(92, t + 0.05);
+    g.gain.setValueAtTime(0.2, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+    osc.connect(g); g.connect(this.ctx.destination);
+    osc.start(t); osc.stop(t + 0.06);
+  },
+  // Плотный саб-басовый взрыв (Краш / Мина)
+  boom() {
+    if (!soundEnabled) return;
+    this.init();
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const og = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(96, t);
+    osc.frequency.exponentialRampToValueAtTime(28, t + 0.34);
+    og.gain.setValueAtTime(0.5, t);
+    og.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
+    osc.connect(og); og.connect(this.ctx.destination);
+    osc.start(t); osc.stop(t + 0.38);
+
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuf;
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(380, t);
+    lp.frequency.exponentialRampToValueAtTime(75, t + 0.34);
+    const ng = this.ctx.createGain();
+    ng.gain.setValueAtTime(0.32, t);
+    ng.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
+    src.connect(lp); lp.connect(ng); ng.connect(this.ctx.destination);
+    src.start(t); src.stop(t + 0.38);
+  },
+  // Тёплый аккорд выигрыша
+  win() {
+    if (!soundEnabled) return;
+    this.init();
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    [392, 493.88, 587.33].forEach((f, idx) => {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(f, t + idx * 0.045);
+      g.gain.setValueAtTime(0.001, t + idx * 0.045);
+      g.gain.linearRampToValueAtTime(0.14, t + idx * 0.045 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, t + idx * 0.045 + 0.34);
+      osc.connect(g); g.connect(this.ctx.destination);
+      osc.start(t + idx * 0.045); osc.stop(t + idx * 0.045 + 0.36);
+    });
+  }
+};
+
+function playUiTone(type = 'click') {
+  if (type === 'win') Sfx.win();
+  else if (type === 'boom') Sfx.boom();
+  else Sfx.click();
+}
+
+function toggleQuickSound() {
+  soundEnabled = !soundEnabled;
+  const saved = JSON.parse(localStorage.getItem('betlove_ui_settings') || '{}');
+  saved.sound = soundEnabled;
+  localStorage.setItem('betlove_ui_settings', JSON.stringify(saved));
+  if (document.getElementById('uiSoundCheck')) document.getElementById('uiSoundCheck').checked = soundEnabled;
+  if (document.getElementById('topSoundBtn')) document.getElementById('topSoundBtn').textContent = soundEnabled ? '🔊' : '🔇';
+  if (soundEnabled) Sfx.click();
+}
+
+// PWA регистрация и установка в Chrome
+let deferredPwaPrompt = null;
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPwaPrompt = e;
+  document.getElementById('pwaInstallBtn')?.classList.remove('hidden');
+});
+async function installBetLovePwa() {
+  if (!deferredPwaPrompt) return;
+  deferredPwaPrompt.prompt();
+  await deferredPwaPrompt.userChoice;
+  deferredPwaPrompt = null;
+  document.getElementById('pwaInstallBtn')?.classList.add('hidden');
 }
 
 function updateGhTokenStatusLabel() {
@@ -1822,6 +2047,7 @@ function loadUiSettings() {
     document.body.setAttribute('data-compact', compact);
     document.body.setAttribute('data-motion', motion);
 
+    if (document.getElementById('topSoundBtn')) document.getElementById('topSoundBtn').textContent = soundEnabled ? '🔊' : '🔇';
     if (document.getElementById('uiThemeSelect')) document.getElementById('uiThemeSelect').value = theme;
     if (document.getElementById('uiNeonSelect')) document.getElementById('uiNeonSelect').value = neon;
     if (document.getElementById('uiCompactCheck')) document.getElementById('uiCompactCheck').checked = compact === '1';
@@ -1947,7 +2173,6 @@ async function triggerManualSync() {
     if (btn) btn.classList.remove('spin-active');
   }
 }
-
 
 function trackOddsMovement(events) {
   if (!Array.isArray(events)) return;
@@ -2138,20 +2363,21 @@ async function logoutCloudUser() {
 async function onUserAuthenticated() {
   document.getElementById('authGate').classList.add('hidden');
   if (document.getElementById('adminSourceViewFilter')) document.getElementById('adminSourceViewFilter').value = adminSourceView;
-  drawFortuneWheel();
+  startWheelIdleLoop();
   subscribeRealtimeChat();
   startCrashEngine();
   initMinesBoard();
-  buildDoubleStrip();
+  startDoubleEngine();
   await syncAllCloudData(false);
 }
 
 async function loadAdminExtras() {
-  if (!isEffectiveAdmin()) { allPlayersBets = []; adminRequestsList = []; return; }
+  if (!isEffectiveAdmin()) { allPlayersBets = []; adminRequestsList = []; adminReportsCache = []; return; }
   try {
     const { data: allBetsData } = await sb.rpc('admin_get_all_bets');
     if (Array.isArray(allBetsData)) allPlayersBets = allBetsData;
   } catch (e) {}
+  await loadAdminReports();
   if (isOwnerDebokiy()) {
     try {
       const { data: reqData } = await sb.from('admin_requests').select('*').eq('status', 'pending').order('created_at', { ascending: false });
@@ -2248,9 +2474,12 @@ function setGame247(game) {
   });
   if (game === 'nardy') renderNardyTab();
   if (game === 'mines') renderMinesPreview();
-  if (game === 'double') buildDoubleStrip();
+  if (game === 'double') renderDoublePoolsUI();
 }
 
+// =========================================================
+// 1. NEON CRASH С ПИНГОМ 0.10–0.25 СЕК И ФИКСАЦИЕЙ КЭФА
+// =========================================================
 function generateCrashPointWithMargin() {
   const r = Math.random();
   if (r < 0.055) return 1.00;
@@ -2313,18 +2542,22 @@ function renderCrashUI() {
     btn.className = 'btn btn-gold btn-full';
     btn.textContent = crashBetPlaced ? `⏳ Ставка ${formatShort(crashBetStake)} BC принята` : '🚀 Поставить в раунд';
   } else if (crashState === 'flying') {
-    badgeEl.textContent = 'В ПОЛЁТЕ';
+    badgeEl.textContent = crashPendingCashout ? 'Пинг вывода...' : 'В ПОЛЁТЕ';
     multEl.textContent = `${crashCurrentMult.toFixed(2)}x`;
     if (crashCashedOut) multEl.classList.add('cashed');
-    subEl.textContent = crashBetPlaced && !crashCashedOut
-      ? `Текущий забор: ${(crashBetStake * crashCurrentMult).toFixed(2)} BC`
-      : (crashCashedOut ? '✅ Выигрыш забран!' : 'Ожидайте следующего раунда');
 
-    if (crashBetPlaced && !crashCashedOut) {
+    if (crashPendingCashout) {
+      subEl.textContent = `⏳ Подтверждение вывода ${crashLockedMult.toFixed(2)}x...`;
+      btn.disabled = true;
+      btn.className = 'btn btn-secondary btn-full';
+      btn.textContent = `⏳ Вывод ${crashLockedMult.toFixed(2)}x...`;
+    } else if (crashBetPlaced && !crashCashedOut) {
+      subEl.textContent = `Текущий забор: ${(crashBetStake * crashCurrentMult).toFixed(2)} BC`;
       btn.disabled = false;
       btn.className = 'btn btn-primary btn-full';
       btn.textContent = `💰 Забрать ${(crashBetStake * crashCurrentMult).toFixed(2)} BC`;
     } else {
+      subEl.textContent = crashCashedOut ? '✅ Выигрыш забран!' : 'Ожидайте следующего раунда';
       btn.disabled = true;
       btn.className = 'btn btn-secondary btn-full';
       btn.textContent = crashCashedOut ? '✅ Вы уже забрали выигрыш' : 'Раунд идёт...';
@@ -2355,6 +2588,8 @@ function startCrashEngine() {
       if (crashCountdown <= 0) {
         crashTargetPoint = generateCrashPointWithMargin();
         crashCurrentMult = 1.00;
+        crashPendingCashout = false;
+        crashLockedMult = 0;
         if (crashTargetPoint <= 1.00) {
           crashState = 'crashed';
           crashHistory.unshift(1.00);
@@ -2364,7 +2599,7 @@ function startCrashEngine() {
             await sb.rpc('play_arcade_247', { p_game: 'Neon Crash', p_stake: crashBetStake, p_payout: 0, p_label: 'Краш на 1.00x' });
             await syncAllCloudData(false);
           }
-          setTimeout(() => { crashState = 'waiting'; crashCountdown = 15.0; crashBetPlaced = false; crashCashedOut = false; }, 2600);
+          setTimeout(() => { crashState = 'waiting'; crashCountdown = 15.0; crashBetPlaced = false; crashCashedOut = false; crashPendingCashout = false; }, 2600);
         } else {
           crashState = 'flying';
         }
@@ -2374,38 +2609,51 @@ function startCrashEngine() {
       crashCurrentMult = Number((crashCurrentMult + growth * dt).toFixed(2));
 
       const autoTarget = Number(document.getElementById('crashAutoInput')?.value || 0);
-      if (crashBetPlaced && !crashCashedOut && autoTarget >= 1.1 && crashCurrentMult >= autoTarget && autoTarget <= crashTargetPoint) {
-        await cashoutCrashNow(autoTarget);
+      if (crashBetPlaced && !crashCashedOut && !crashPendingCashout && autoTarget >= 1.1 && crashCurrentMult >= autoTarget) {
+        triggerCrashCashoutWithPing(autoTarget);
       }
 
       if (crashCurrentMult >= crashTargetPoint) {
         crashCurrentMult = crashTargetPoint;
         crashState = 'crashed';
+        crashPendingCashout = false;
         crashHistory.unshift(crashTargetPoint);
         if (crashHistory.length > 14) crashHistory.pop();
         if (crashBetPlaced && !crashCashedOut) {
           playUiTone('boom');
+          showToast(`💥 Взрыв на ${crashTargetPoint.toFixed(2)}x — не успел вывести`);
           await sb.rpc('play_arcade_247', { p_game: 'Neon Crash', p_stake: crashBetStake, p_payout: 0, p_label: `Краш на ${crashTargetPoint.toFixed(2)}x` });
           await syncAllCloudData(false);
         }
-        setTimeout(() => { crashState = 'waiting'; crashCountdown = 15.0; crashBetPlaced = false; crashCashedOut = false; }, 2600);
+        setTimeout(() => { crashState = 'waiting'; crashCountdown = 15.0; crashBetPlaced = false; crashCashedOut = false; crashPendingCashout = false; }, 2600);
       }
     }
 
     if (currentTab === 'events' && subMode === 'games247' && game247Tab === 'crash') renderCrashUI();
-  }, 80);
+  }, 60);
 }
 
-async function cashoutCrashNow(forcedMult = null) {
-  if (!crashBetPlaced || crashCashedOut || crashState !== 'flying') return;
-  crashCashedOut = true;
-  const mult = forcedMult || crashCurrentMult;
-  const payout = Number((crashBetStake * mult).toFixed(2));
-  playUiTone('win');
-  triggerHaptic(22);
-  showToast(`🚀 Вы забрали ${payout} BC (${mult.toFixed(2)}x)!`);
-  await sb.rpc('play_arcade_247', { p_game: 'Neon Crash', p_stake: crashBetStake, p_payout: payout, p_label: `Забор на ${mult.toFixed(2)}x` });
-  await syncAllCloudData(false);
+// Фиксация кэфа в момент нажатия + задержка 0.10–0.25 сек
+function triggerCrashCashoutWithPing(forcedMult = null) {
+  if (!crashBetPlaced || crashCashedOut || crashPendingCashout || crashState !== 'flying') return;
+  crashPendingCashout = true;
+  crashLockedMult = forcedMult || crashCurrentMult;
+  playUiTone('click');
+  renderCrashUI();
+
+  const pingMs = Math.floor(100 + Math.random() * 151); // 100..250 мс
+  setTimeout(async () => {
+    if (crashState !== 'flying' || !crashPendingCashout || crashCashedOut) return;
+    crashPendingCashout = false;
+    crashCashedOut = true;
+    const payout = Number((crashBetStake * crashLockedMult).toFixed(2));
+    playUiTone('win');
+    triggerHaptic(22);
+    showToast(`🚀 Выведено ${crashLockedMult.toFixed(2)}x (+${payout} BC • пинг ${pingMs}мс)`);
+    renderCrashUI();
+    await sb.rpc('play_arcade_247', { p_game: 'Neon Crash', p_stake: crashBetStake, p_payout: payout, p_label: `Забор на ${crashLockedMult.toFixed(2)}x` });
+    await syncAllCloudData(false);
+  }, pingMs);
 }
 
 function onCrashActionClick() {
@@ -2415,10 +2663,11 @@ function onCrashActionClick() {
     crashBetStake = stake;
     crashBetPlaced = true;
     crashCashedOut = false;
+    crashPendingCashout = false;
     playUiTone('click');
     renderCrashUI();
-  } else if (crashState === 'flying' && crashBetPlaced && !crashCashedOut) {
-    cashoutCrashNow();
+  } else if (crashState === 'flying' && crashBetPlaced && !crashCashedOut && !crashPendingCashout) {
+    triggerCrashCashoutWithPing();
   }
 }
 
@@ -2544,68 +2793,234 @@ async function clickMineCell(idx) {
   }
 }
 
-/* Дабл */
-function buildDoubleStrip() {
-  const strip = document.getElementById('doubleStrip');
-  if (!strip) return;
-  let html = '';
-  for (let rep = 0; rep < 6; rep++) {
-    DOUBLE_PATTERN.forEach((col, i) => {
-      const lbl = col === 'green' ? '0' : i;
-      const mult = col === 'green' ? '14x' : '2x';
-      html += `<div class="dbl-tile ${col}"><span>${lbl}</span><span style="font-size:10px;opacity:0.75;">${mult}</span></div>`;
-    });
+// =========================================================
+// 3. ДАБЛ — НЕОНОВОЕ КОЛЬЦО НА 15 СЕКТОРОВ + ХОЛОСТОЙ ХОД + ТАЙМЕР
+// =========================================================
+function drawDoubleRing() {
+  const canvas = document.getElementById('doubleRingCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height, cx = w / 2, cy = h / 2, r = cx - 6;
+  ctx.clearRect(0, 0, w, h);
+
+  const count = DOUBLE_SECTORS.length;
+  const step = (Math.PI * 2) / count;
+
+  for (let i = 0; i < count; i++) {
+    const sec = DOUBLE_SECTORS[i];
+    const a0 = dblRingAngle + i * step - Math.PI / 2;
+    const a1 = a0 + step;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, r, a0, a1);
+    ctx.closePath();
+    ctx.fillStyle = sec.fill;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#060811';
+    ctx.stroke();
+
+    const mid = (a0 + a1) / 2;
+    ctx.save();
+    ctx.translate(cx + Math.cos(mid) * (r - 34), cy + Math.sin(mid) * (r - 34));
+    ctx.rotate(mid + Math.PI / 2);
+    ctx.fillStyle = sec.color === 'green' ? '#04130d' : '#ffffff';
+    ctx.font = '900 12px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(sec.label, 0, 4);
+    ctx.restore();
   }
-  strip.innerHTML = html;
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = 'rgba(34, 211, 238, 0.5)';
+  ctx.stroke();
 }
 
-async function playDoubleSpin(choice) {
-  if (isDoubleSpinning) return;
+function getDoubleTopSectorIndex(angleRad) {
+  const twoPi = Math.PI * 2;
+  const norm = ((angleRad % twoPi) + twoPi) % twoPi;
+  const rel = (twoPi - norm) % twoPi;
+  return Math.floor(rel / (twoPi / DOUBLE_SECTORS.length)) % DOUBLE_SECTORS.length;
+}
+
+function renderDoublePoolsUI() {
+  const histBar = document.getElementById('doubleHistoryBar');
+  if (histBar) {
+    histBar.innerHTML = dblHistory.slice(0, 15).map(c =>
+      `<span class="dbl-hist-dot ${c}">${c === 'green' ? '14' : '2'}</span>`
+    ).join('');
+  }
+  const rCnt = dblHistory.filter(x => x === 'red').length;
+  const bCnt = dblHistory.filter(x => x === 'black').length;
+  const gCnt = dblHistory.filter(x => x === 'green').length;
+  if (document.getElementById('doubleHistoryStats')) {
+    document.getElementById('doubleHistoryStats').textContent = `🔴 ${rCnt} • ⚫ ${bCnt} • 🟢 ${gCnt}`;
+  }
+
+  ['red', 'green', 'black'].forEach(col => {
+    const cap = col.charAt(0).toUpperCase() + col.slice(1);
+    const list = dblBets[col] || [];
+    const sum = list.reduce((a, b) => a + b.stake, 0);
+    const sumEl = document.getElementById(`dblPool${cap}Sum`);
+    const listEl = document.getElementById(`dblPool${cap}List`);
+    if (sumEl) sumEl.textContent = `${Math.round(sum)} BC`;
+    if (listEl) {
+      listEl.innerHTML = list.map(item =>
+        `<div class="dbl-pool-row"><span>@${item.username}</span><strong>${Math.round(item.stake)}</strong></div>`
+      ).join('');
+    }
+  });
+}
+
+function seedDoubleRoundBots() {
+  dblBets = { red: [], green: [], black: [] };
+  const nicks = ['donk_fan', 'Zweih_cs', 'StRoGo_vip', 'MirageB'];
+  nicks.forEach(u => {
+    if (Math.random() < 0.7) {
+      const r = Math.random();
+      const col = r < 0.45 ? 'red' : (r < 0.90 ? 'black' : 'green');
+      const st = [50, 100, 200][Math.floor(Math.random() * 3)];
+      dblBets[col].push({ username: u, stake: st, isMe: false });
+    }
+  });
+  renderDoublePoolsUI();
+}
+
+function placeDoubleBet(choice) {
+  if (dblPhase !== 'betting') { showToast('⏳ Ставки на этот спин уже закрыты'); return; }
   const stake = Number(document.getElementById('doubleStakeInput')?.value || 0);
-  if (stake < 1 || stake > Number(userProfile?.balance || 0)) { showToast('⚠️ Проверь сумму ставки'); return; }
+  const myTotalInRound = ['red', 'green', 'black'].reduce((acc, c) =>
+    acc + dblBets[c].filter(b => b.isMe).reduce((s, b) => s + b.stake, 0), 0);
 
-  isDoubleSpinning = true;
-  document.getElementById('doubleStatusBadge').textContent = 'Крутится...';
-  ['dblBtnRed', 'dblBtnGreen', 'dblBtnBlack'].forEach(id => { document.getElementById(id).disabled = true; });
+  if (stake < 1 || (myTotalInRound + stake) > Number(userProfile?.balance || 0)) {
+    showToast('⚠️ Проверь сумму ставки');
+    return;
+  }
+  dblBets[choice].push({ username: userProfile?.username || 'player', stake, isMe: true });
   playUiTone('click');
+  renderDoublePoolsUI();
+  showToast(`🎡 Ставка ${stake} BC принята на ${choice === 'red' ? 'Красное' : choice === 'green' ? 'Зеро' : 'Чёрное'}`);
+}
 
-  const roll = Math.floor(Math.random() * DOUBLE_PATTERN.length);
-  const landedColor = DOUBLE_PATTERN[roll];
+let dblEngineStarted = false;
+function startDoubleEngine() {
+  if (dblEngineStarted) return;
+  dblEngineStarted = true;
+  seedDoubleRoundBots();
+  let lastT = performance.now();
 
-  const strip = document.getElementById('doubleStrip');
-  const tileW = 64;
-  const targetIndex = 15 * 4 + roll;
-  const jitter = (Math.random() - 0.5) * 28;
-  const offset = targetIndex * tileW + 29 + jitter;
+  function step(now) {
+    const dt = (now - lastT) / 1000;
+    lastT = now;
 
-  strip.style.transition = 'none';
-  strip.style.transform = 'translateX(0px)';
-  strip.offsetHeight;
-  strip.style.transition = 'transform 3.4s cubic-bezier(0.12, 0.88, 0.22, 1)';
-  strip.style.transform = `translateX(-${offset}px)`;
+    if (dblPhase === 'betting') {
+      // Медленный холостой ход кольца во время набора ставок
+      dblRingAngle += 0.14 * dt;
+      dblTimer = Math.max(0, dblTimer - dt);
+      if (document.getElementById('doublePhaseLabel')) document.getElementById('doublePhaseLabel').textContent = 'Набор ставок';
+      if (document.getElementById('doubleTimerLabel')) document.getElementById('doubleTimerLabel').textContent = `${dblTimer.toFixed(1)}с`;
+      if (dblTimer <= 0) {
+        launchDoubleWheelSpin();
+      }
+    }
 
-  setTimeout(async () => {
-    isDoubleSpinning = false;
-    ['dblBtnRed', 'dblBtnGreen', 'dblBtnBlack'].forEach(id => { document.getElementById(id).disabled = false; });
+    drawDoubleRing();
+    requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
 
-    const won = landedColor === choice;
-    const odd = choice === 'green' ? 14 : 2;
-    const payout = won ? Number((stake * odd).toFixed(2)) : 0;
-    const colorRu = landedColor === 'green' ? '🟩 Зеро (14x)' : (landedColor === 'red' ? '🟥 Красное (2x)' : '⬛ Чёрное (2x)');
+function launchDoubleWheelSpin() {
+  dblPhase = 'spinning';
+  if (document.getElementById('doublePhaseLabel')) document.getElementById('doublePhaseLabel').textContent = 'Вращение...';
+  if (document.getElementById('doubleTimerLabel')) document.getElementById('doubleTimerLabel').textContent = '🎡';
+  ['dblBtnRed', 'dblBtnGreen', 'dblBtnBlack'].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = true; });
 
-    document.getElementById('doubleStatusBadge').textContent = colorRu;
-    if (won) {
+  const winIdx = Math.floor(Math.random() * DOUBLE_SECTORS.length);
+  const stepAngle = (Math.PI * 2) / DOUBLE_SECTORS.length;
+  // Остановка в случайной точке внутри сектора (12%..88% ширины, не по центру!)
+  const randomOffsetInSector = (0.12 + Math.random() * 0.76) * stepAngle;
+  const targetRel = winIdx * stepAngle + randomOffsetInSector;
+  const twoPi = Math.PI * 2;
+  const targetNorm = (twoPi - targetRel) % twoPi;
+
+  const curNorm = ((dblRingAngle % twoPi) + twoPi) % twoPi;
+  let delta = targetNorm - curNorm;
+  if (delta < 0) delta += twoPi;
+  const totalTravel = twoPi * 5 + delta;
+
+  const startAngle = dblRingAngle;
+  const duration = 5400;
+  const t0 = performance.now();
+
+  function anim(now) {
+    const p = Math.min(1, (now - t0) / duration);
+    const ease = 1 - Math.pow(1 - p, 5);
+    dblRingAngle = startAngle + totalTravel * ease;
+
+    const curSec = getDoubleTopSectorIndex(dblRingAngle);
+    if (curSec !== dblLastTickIdx) {
+      dblLastTickIdx = curSec;
+      if (currentTab === 'events' && subMode === 'games247' && game247Tab === 'double') {
+        Sfx.tick(1 + (1 - p) * 0.35);
+      }
+    }
+
+    if (p < 1) {
+      requestAnimationFrame(anim);
+    } else {
+      finishDoubleWheelSpin(winIdx);
+    }
+  }
+  requestAnimationFrame(anim);
+}
+
+async function finishDoubleWheelSpin(winIdx) {
+  dblPhase = 'result';
+  const sec = DOUBLE_SECTORS[winIdx];
+  const mult = sec.color === 'green' ? 14 : 2;
+  const colorRu = sec.color === 'green' ? '🟩 Зеро 14x' : (sec.color === 'red' ? '🟥 Красное 2x' : '⬛ Чёрное 2x');
+
+  if (document.getElementById('doublePhaseLabel')) document.getElementById('doublePhaseLabel').textContent = 'Выпало';
+  if (document.getElementById('doubleTimerLabel')) document.getElementById('doubleTimerLabel').textContent = sec.label;
+
+  dblHistory.unshift(sec.color);
+  if (dblHistory.length > 20) dblHistory.pop();
+  renderDoublePoolsUI();
+
+  const myBetsAll = ['red', 'green', 'black'].flatMap(c => dblBets[c].filter(b => b.isMe).map(b => ({ color: c, stake: b.stake })));
+  if (myBetsAll.length > 0) {
+    const totalStake = myBetsAll.reduce((a, b) => a + b.stake, 0);
+    const totalPayout = myBetsAll
+      .filter(b => b.color === sec.color)
+      .reduce((a, b) => a + Number((b.stake * mult).toFixed(2)), 0);
+
+    if (totalPayout > 0) {
       playUiTone('win');
       triggerHaptic(24);
-      showToast(`🎡 Выпало ${colorRu}! Выигрыш +${payout} BC!`);
+      showToast(`🎡 Выпало ${colorRu}! Выигрыш +${totalPayout} BC!`);
     } else {
       playUiTone('boom');
       showToast(`🎡 Выпало ${colorRu} • Минус`);
     }
 
-    await sb.rpc('play_arcade_247', { p_game: 'Neon Double', p_stake: stake, p_payout: payout, p_label: `Выбор: ${choice} • Выпало: ${landedColor}` });
+    await sb.rpc('play_arcade_247', {
+      p_game: 'Neon Double',
+      p_stake: totalStake,
+      p_payout: totalPayout,
+      p_label: `Выпало: ${sec.color} (${mult}x)`
+    });
     await syncAllCloudData(false);
-  }, 3500);
+  }
+
+  setTimeout(() => {
+    dblPhase = 'betting';
+    dblTimer = 10.0;
+    ['dblBtnRed', 'dblBtnGreen', 'dblBtnBlack'].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = false; });
+    seedDoubleRoundBots();
+  }, 2800);
 }
 
 /* Нарды */
@@ -3357,69 +3772,258 @@ async function claimDailyStreak() {
   const ov = document.getElementById('betAnimOverlay'); ov.classList.add('active'); setTimeout(() => ov.classList.remove('active'), 2000);
 }
 
+// =========================================================
+// 20-ЧАСОВАЯ РУЛЕТКА: ПРОПОРЦИОНАЛЬНЫЕ КЛИНЬЯ (1% = 3.6°) + IDLE SPIN
+// =========================================================
+function getWheelArcs() {
+  let acc = 0;
+  return WHEEL_SECTORS.map((s, idx) => {
+    const span = s.prob * Math.PI * 2;
+    const arc = { ...s, idx, start: acc, end: acc + span, span };
+    acc += span;
+    return arc;
+  });
+}
+
 function drawFortuneWheel() {
   const canvas = document.getElementById('fortuneWheelCanvas');
   if (!canvas) return;
-  const ctx = canvas.getContext('2d'), size = canvas.width, cx = size / 2, cy = size / 2, r = cx - 4, count = WHEEL_SECTORS.length, arc = (Math.PI * 2) / count;
+  const ctx = canvas.getContext('2d'), size = canvas.width, cx = size / 2, cy = size / 2, r = cx - 4;
   ctx.clearRect(0, 0, size, size);
-  for (let i = 0; i < count; i++) {
-    const startAngle = -Math.PI / 2 - arc / 2 + i * arc, endAngle = startAngle + arc, sec = WHEEL_SECTORS[i];
-    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, startAngle, endAngle); ctx.closePath();
-    ctx.fillStyle = sec.color; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)'; ctx.stroke();
-    ctx.save(); ctx.translate(cx, cy); ctx.rotate(startAngle + arc / 2); ctx.textAlign = 'right';
-    ctx.fillStyle = sec.textColor; ctx.font = sec.label === '1500' ? '900 20px system-ui, sans-serif' : '800 18px system-ui, sans-serif';
-    ctx.fillText(sec.label, r - 24, 6); ctx.font = '700 10px system-ui, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,0.65)'; ctx.fillText('BC', r - 26, 20);
-    ctx.restore();
+
+  const arcs = getWheelArcs();
+  arcs.forEach(arc => {
+    const startAngle = wheelCurrentRotation + arc.start - Math.PI / 2;
+    const endAngle = wheelCurrentRotation + arc.end - Math.PI / 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, r, startAngle, endAngle);
+    ctx.closePath();
+    ctx.fillStyle = arc.color;
+    ctx.fill();
+    ctx.lineWidth = arc.prob <= 0.01 ? 1.5 : 2;
+    ctx.strokeStyle = arc.prob <= 0.01 ? '#fef08a' : 'rgba(255, 255, 255, 0.16)';
+    ctx.stroke();
+
+    // Подпись для клиньев от 9% и шире
+    if (arc.prob >= 0.05) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(startAngle + arc.span / 2);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = arc.textColor;
+      ctx.font = '900 17px system-ui, sans-serif';
+      ctx.fillText(arc.label, r - 24, 6);
+      ctx.font = '700 10px system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(255,255,255,0.65)';
+      ctx.fillText('BC', r - 26, 19);
+      ctx.restore();
+    }
+  });
+}
+
+let wheelIdleStarted = false;
+function startWheelIdleLoop() {
+  if (wheelIdleStarted) return;
+  wheelIdleStarted = true;
+  let lastT = performance.now();
+  function loop(now) {
+    const dt = (now - lastT) / 1000;
+    lastT = now;
+    if (!isWheelSpinning) {
+      wheelCurrentRotation += 0.12 * dt; // плавный холостой ход до клика
+    }
+    drawFortuneWheel();
+    requestAnimationFrame(loop);
   }
+  requestAnimationFrame(loop);
 }
 
 function renderFortuneWheelUI() {
-  drawFortuneWheel();
   const btn = document.getElementById('spinWheelBtn'), badge = document.getElementById('wheelStatusBadge');
   if (!btn || !badge || isWheelSpinning) return;
   const lastAt = userProfile?.last_wheel_at ? new Date(userProfile.last_wheel_at).getTime() : 0;
   const isLocked = lastAt > 0 && (Date.now() - lastAt) < 20 * 3600 * 1000;
   btn.disabled = false;
-  if (isLocked) { const leftText = formatCooldownLeft(lastAt + 20 * 3600 * 1000 - Date.now()); badge.textContent = `КД ${leftText}`; badge.style.color = 'var(--text-dim)'; btn.textContent = `🎰 Крутить колесо (бонус через ${leftText})`; }
-  else { badge.textContent = 'Доступно'; badge.style.color = 'var(--accent)'; btn.textContent = '🎰 Крутить колесо'; }
+  if (isLocked) {
+    const leftText = formatCooldownLeft(lastAt + 20 * 3600 * 1000 - Date.now());
+    badge.textContent = `КД ${leftText}`;
+    badge.style.color = 'var(--text-dim)';
+    btn.textContent = `🎰 Крутить колесо (бонус через ${leftText})`;
+  } else {
+    badge.textContent = 'Доступно';
+    badge.style.color = 'var(--accent)';
+    btn.textContent = '🎰 Крутить колесо';
+  }
 }
 
 async function spinFortuneWheel() {
   if (isWheelSpinning) return;
-  const btn = document.getElementById('spinWheelBtn'), canvas = document.getElementById('fortuneWheelCanvas'), rim = document.getElementById('wheelOuterRim');
-  isWheelSpinning = true; btn.disabled = true; btn.textContent = '🎰 Крутим барабан...';
+  const btn = document.getElementById('spinWheelBtn'), rim = document.getElementById('wheelOuterRim');
+  isWheelSpinning = true;
+  btn.disabled = true;
+  btn.textContent = '🎰 Раскрут барабана...';
+
   const { data, error } = await sb.rpc('spin_daily_wheel');
   const canClaimReward = !error && Boolean(data?.ok);
-  const targetSector = canClaimReward ? (Number(data.sector) || 0) : Math.floor(Math.random() * WHEEL_SECTORS.length);
-  const sectorAngle = 360 / WHEEL_SECTORS.length;
-  const targetOffset = (360 - targetSector * sectorAngle) % 360;
-  const currentMod = ((wheelCurrentRotation % 360) + 360) % 360;
-  wheelCurrentRotation += ((targetOffset - currentMod + 360) % 360) + 360 * 6 + (Math.random() - 0.5) * 24;
-  rim.classList.add('spinning-glow');
-  canvas.style.transition = 'transform 4.2s cubic-bezier(0.12, 0.88, 0.22, 1)';
-  canvas.style.transform = `rotate(${wheelCurrentRotation}deg)`;
+  const arcs = getWheelArcs();
 
-  setTimeout(async () => {
-    rim.classList.remove('spinning-glow'); isWheelSpinning = false; triggerHaptic(22);
-    await syncAllCloudData(false); renderFortuneWheelUI();
-    if (canClaimReward) {
-      playUiTone('win');
-      document.getElementById('animBetBadge').textContent = data.reward >= 1500 ? '🔥 ДЖЕКПОТ КОЛЕСА УДАЧИ!' : '🎡 ВЫИГРЫШ В КОЛЕСЕ';
-      document.getElementById('animBetTitle').textContent = `Выпал сектор ${data.reward} BC!`;
-      document.getElementById('animBetStake').textContent = 'Следующий наградной спин через 20ч';
-      document.getElementById('animBetWinSub').textContent = 'Зачислено на баланс';
-      document.getElementById('animBetWin').textContent = `+${data.reward} BC`;
-      const ov = document.getElementById('betAnimOverlay'); ov.classList.add('active'); setTimeout(() => ov.classList.remove('active'), 2200);
-    } else showToast(`🎡 Выпало ${WHEEL_SECTORS[targetSector]?.label || '100'} BC • Награда на КД`);
-  }, 4300);
+  // Выбираем целевой клин по выпавшей награде или по весам вероятностей
+  let chosenArc = arcs[0];
+  if (canClaimReward && data.reward) {
+    const matching = arcs.filter(a => a.reward === Number(data.reward));
+    if (matching.length > 0) chosenArc = matching[Math.floor(Math.random() * matching.length)];
+  } else {
+    const r = Math.random();
+    let acc = 0;
+    for (const a of arcs) { acc += a.prob; if (r <= acc) { chosenArc = a; break; } }
+  }
+
+  // Случайная точка внутри выпавшего клина (от 14% до 86% дуги, чтобы не прилипало к центру)
+  const hitPos = chosenArc.start + (0.14 + Math.random() * 0.72) * chosenArc.span;
+  const twoPi = Math.PI * 2;
+  const targetNorm = (twoPi - hitPos) % twoPi;
+  const curNorm = ((wheelCurrentRotation % twoPi) + twoPi) % twoPi;
+  let delta = targetNorm - curNorm;
+  if (delta < 0) delta += twoPi;
+
+  const startRot = wheelCurrentRotation;
+  const windup = -0.24; // обратный замах перед раскрутом
+  const totalTravel = twoPi * 6 + delta;
+  const duration = 6200;
+  const t0 = performance.now();
+
+  rim.classList.add('spinning-glow');
+
+  function anim(now) {
+    const p = Math.min(1, (now - t0) / duration);
+    let offset = 0;
+    if (p < 0.08) {
+      offset = windup * Math.sin((p / 0.08) * Math.PI * 0.5);
+    } else {
+      const sp = (p - 0.08) / 0.92;
+      const ease = 1 - Math.pow(1 - sp, 4.6);
+      offset = windup + (totalTravel - windup) * ease;
+    }
+    wheelCurrentRotation = startRot + offset;
+
+    // Физический щелчок флиппера при пересечении границ клиньев
+    const norm = ((wheelCurrentRotation % twoPi) + twoPi) % twoPi;
+    const rel = (twoPi - norm) % twoPi;
+    const curArcIdx = arcs.findIndex(a => rel >= a.start && rel < a.end);
+    if (curArcIdx !== wheelLastTickSector) {
+      wheelLastTickSector = curArcIdx;
+      Sfx.tick(1.18);
+    }
+
+    if (p < 1) {
+      requestAnimationFrame(anim);
+    } else {
+      rim.classList.remove('spinning-glow');
+      isWheelSpinning = false;
+      triggerHaptic(22);
+      syncAllCloudData(false).then(() => renderFortuneWheelUI());
+      if (canClaimReward) {
+        playUiTone('win');
+        document.getElementById('animBetBadge').textContent = data.reward >= 1500 ? '🔥 ДЖЕКПОТ 1% КОЛЕСА УДАЧИ!' : '🎡 ВЫИГРЫШ В КОЛЕСЕ';
+        document.getElementById('animBetTitle').textContent = `Выпал сектор ${data.reward} BC!`;
+        document.getElementById('animBetStake').textContent = 'Следующий наградной спин через 20ч';
+        document.getElementById('animBetWinSub').textContent = 'Зачислено на баланс';
+        document.getElementById('animBetWin').textContent = `+${data.reward} BC`;
+        const ov = document.getElementById('betAnimOverlay');
+        ov.classList.add('active');
+        setTimeout(() => ov.classList.remove('active'), 2200);
+      } else {
+        showToast(`🎡 Выпало ${chosenArc.label} BC • Награда на КД`);
+      }
+    }
+  }
+  requestAnimationFrame(anim);
+}
+
+// =========================================================
+// ПОЛЬЗОВАТЕЛЬСКИЕ ПРОМОКОДЫ (1 К 1, ОТ 3 АКТИВАЦИЙ)
+// =========================================================
+function updateUserPromoCost() {
+  const r = Math.max(0, Number(document.getElementById('userPromoRewardInp')?.value || 0));
+  const u = Math.max(0, Number(document.getElementById('userPromoUsesInp')?.value || 0));
+  const box = document.getElementById('userPromoCostBox');
+  if (box) box.textContent = `${r * u} BC`;
+}
+
+async function loadMyUserPromos() {
+  const box = document.getElementById('myUserPromosList');
+  if (!box || !currentUser) return;
+  const { data } = await sb.from('promocodes').select('*').eq('creator_id', currentUser.id).order('created_at', { ascending: false }).limit(15);
+  myUserPromosCache = Array.isArray(data) ? data : [];
+  if (myUserPromosCache.length === 0) {
+    box.innerHTML = `<div style="font-size:11.5px;color:var(--text-dim);">Ты ещё не создавал дроп-промокоды.</div>`;
+    return;
+  }
+  box.innerHTML = myUserPromosCache.map(p => `
+    <div class="promo-item-row">
+      <div><strong style="font-family:monospace;color:#fff;">${p.code}</strong> <span style="color:var(--accent);font-weight:800;">+${p.reward} ФР</span></div>
+      <span class="num" style="font-size:11.5px;color:var(--text-dim);">${p.used_count || 0} / ${p.max_uses} акт.</span>
+    </div>
+  `).join('');
+}
+
+async function createUserDropPromo() {
+  const code = String(document.getElementById('userPromoCodeInp')?.value || '').trim().toUpperCase();
+  const reward = Number(document.getElementById('userPromoRewardInp')?.value || 0);
+  const maxUses = Number(document.getElementById('userPromoUsesInp')?.value || 0);
+  const announceChat = !!document.getElementById('userPromoAnnounceCheck')?.checked;
+
+  if (code.length < 3) { showToast('⚠️ Код минимум 3 символа'); return; }
+  if (reward < 25 || reward > 500) { showToast('⚠️ Номинал от 25 до 500 ФР'); return; }
+  if (maxUses < 3 || maxUses > 50) { showToast('⚠️ Минимум 3 активации'); return; }
+
+  const btn = document.getElementById('createUserPromoBtn');
+  btn.disabled = true;
+  const { data, error } = await sb.rpc('create_user_promo', { p_code: code, p_reward: reward, p_max_uses: maxUses });
+  btn.disabled = false;
+
+  if (error || !data?.ok) {
+    showToast('❌ ' + (data?.error || error?.message || 'Ошибка создания'));
+    return;
+  }
+
+  document.getElementById('userPromoCodeInp').value = '';
+  await syncAllCloudData(false);
+  await loadMyUserPromos();
+  playUiTone('win');
+  showToast(`🎁 Промокод ${data.code} создан за ${data.cost} BC!`);
+
+  if (announceChat && currentUser && userProfile) {
+    await sb.from('chat_messages').insert({
+      user_id: currentUser.id,
+      username: userProfile.username,
+      is_admin: isEffectiveAdmin(),
+      is_system: true,
+      message: `🎁 @${userProfile.username} дропнул промокод ${data.code} на ${reward} ФР (${maxUses} мест)!`
+    });
+  }
 }
 
 async function redeemPromoCode(overrideCode = null) {
   const input = document.getElementById('promoCodeInput');
   const raw = String(overrideCode ?? input?.value ?? '').trim().toUpperCase();
   if (!raw) { showToast('Введи промокод'); return; }
+
+  // Запрет на активацию своего собственного кода
+  if (myUserPromosCache.some(p => String(p.code).toUpperCase() === raw)) {
+    showToast('⚠️ Нельзя активировать свой собственный промокод');
+    return;
+  }
+
   const btn = document.getElementById('redeemPromoBtn'); if (btn) btn.disabled = true;
   try {
+    const { data: pCheck } = await sb.from('promocodes').select('creator_id').eq('code', raw).maybeSingle();
+    if (pCheck && pCheck.creator_id === currentUser.id) {
+      showToast('⚠️ Нельзя активировать свой собственный промокод');
+      return;
+    }
+
     const { data, error } = await sb.rpc('redeem_promo', { p_user_id: currentUser.id, p_code: raw });
     if (error || !data || !data.ok) { showToast('⚠️ ' + (data?.error || error?.message || 'Ошибка')); return; }
     if (input) input.value = '';
@@ -3455,7 +4059,8 @@ async function loadAdminPromos() {
   container.innerHTML = data.map(p => {
     const usesText = p.max_uses ? `${p.used_count || 0} / ${p.max_uses} акт.` : `${p.used_count || 0} / ∞ акт.`;
     const safeCode = String(p.code || '').replace(/'/g, "\\'");
-    return `<div class="promo-item-row"><div><strong style="color:#fff;font-family:monospace;">${p.code}</strong> <span style="color:var(--accent);font-weight:800;margin-left:6px;" class="num">+${p.reward} ФР</span><div style="font-size:11px;color:var(--text-dim);" class="num">${usesText}</div></div><button class="btn btn-danger btn-sm" onclick="deleteAdminPromo('${p.id}', '${safeCode}')">🗑</button></div>`;
+    const authorTag = p.creator_username ? ` • от @${p.creator_username}` : '';
+    return `<div class="promo-item-row"><div><strong style="color:#fff;font-family:monospace;">${p.code}</strong> <span style="color:var(--accent);font-weight:800;margin-left:6px;" class="num">+${p.reward} ФР</span><div style="font-size:11px;color:var(--text-dim);" class="num">${usesText}${authorTag}</div></div><button class="btn btn-danger btn-sm" onclick="deleteAdminPromo('${p.id}', '${safeCode}')">🗑</button></div>`;
   }).join('');
 }
 
@@ -3513,10 +4118,57 @@ async function adminSettleMatch(eventId, winnerIndex) {
   await syncAllCloudData(false); showToast(`✅ Матч рассчитан! Ставок: ${data?.settled || 0}`);
 }
 
+// =========================================================
+// СИСТЕМА ЖАЛОБ В ТОПЕ И РАЗБОР В АДМИНКЕ
+// =========================================================
+function openReportUserModal(e, targetId, targetUsername) {
+  e.stopPropagation();
+  reportTargetUser = { id: targetId, username: targetUsername };
+  document.getElementById('reportTargetNick').textContent = `@${targetUsername}`;
+  document.getElementById('reportUserBackdrop').classList.add('open');
+}
+
+async function submitUserReport(reason) {
+  if (!reportTargetUser || !currentUser || !userProfile) return;
+  const { error } = await sb.from('reports').insert({
+    reporter_id: currentUser.id,
+    reporter_username: userProfile.username,
+    target_id: reportTargetUser.id,
+    target_username: reportTargetUser.username,
+    reason
+  });
+  closeSheet('reportUserBackdrop');
+  if (error) {
+    if (error.code === '23505') showToast('⏳ Вы уже отправляли жалобу на этого игрока');
+    else showToast('❌ ' + error.message);
+    return;
+  }
+  playUiTone('click');
+  showToast(`🚩 Жалоба на @${reportTargetUser.username} отправлена модераторам`);
+  if (isEffectiveAdmin()) loadAdminReports();
+}
+
+async function loadAdminReports() {
+  if (!isEffectiveAdmin()) return;
+  const { data } = await sb.from('reports').select('*').eq('status', 'open').order('created_at', { ascending: false });
+  adminReportsCache = Array.isArray(data) ? data : [];
+  const cntEl = document.getElementById('adminReportsCount');
+  if (cntEl) cntEl.textContent = adminReportsCache.length;
+  if (adminModTab === 'reports') renderAdminUsersFromCache();
+}
+
+async function resolveUserReport(reportId, status) {
+  await sb.from('reports').update({ status }).eq('id', reportId);
+  await loadAdminReports();
+  showToast(status === 'resolved' ? '✅ Жалоба закрыта (меры приняты)' : '✕ Жалоба отклонена');
+}
+
 function setAdminModTab(tab) {
   adminModTab = tab;
   document.getElementById('modTabAllUsers').classList.toggle('active', tab === 'all');
+  document.getElementById('modTabReportsList').classList.toggle('active', tab === 'reports');
   document.getElementById('modTabBannedList').classList.toggle('active', tab === 'banned');
+  document.getElementById('adminUserSearchRow').classList.toggle('hidden', tab === 'reports');
   renderAdminUsersFromCache();
 }
 async function loadAdminUsers() {
@@ -3528,6 +4180,31 @@ async function loadAdminUsers() {
 function renderAdminUsersFromCache() {
   const container = document.getElementById('adminUsersList');
   if (!container) return;
+
+  if (adminModTab === 'reports') {
+    if (adminReportsCache.length === 0) {
+      container.innerHTML = `<div style="font-size:12px;color:var(--text-dim);">Открытых жалоб от игроков нет.</div>`;
+      return;
+    }
+    container.innerHTML = adminReportsCache.map(r => {
+      const safeName = String(r.target_username || 'player').replace(/'/g, "\\'");
+      return `
+        <div class="promo-item-row" style="border-color:rgba(244,63,94,0.35);">
+          <div style="min-width:0;flex:1;">
+            <div style="font-size:11px;color:var(--text-dim);">От: <strong>@${r.reporter_username}</strong> → На: <strong style="color:#fda4af;">@${r.target_username}</strong></div>
+            <div style="font-size:12.5px;font-weight:800;color:#fff;margin-top:2px;">🚩 ${r.reason}</div>
+          </div>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;">
+            <button class="btn btn-danger btn-sm" onclick="adminToggleBan('${r.target_id}', '${safeName}', true); resolveUserReport('${r.id}', 'resolved');">🚫 Бан</button>
+            <button class="btn btn-primary btn-sm" onclick="resolveUserReport('${r.id}', 'resolved')">✓ Решено</button>
+            <button class="btn btn-secondary btn-sm" onclick="resolveUserReport('${r.id}', 'dismissed')">✕</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+    return;
+  }
+
   const list = adminModTab === 'banned' ? adminUsersCache.filter(u => u.is_banned) : adminUsersCache;
   if (list.length === 0) { container.innerHTML = `<div style="font-size:12px;color:var(--text-dim);">Пусто</div>`; return; }
   container.innerHTML = list.map(u => {
@@ -3590,7 +4267,7 @@ function renderChatFeed() {
   if (chatMessages.length === 0) { box.innerHTML = `<div style="font-size:11.5px;color:var(--text-dim);text-align:center;margin:auto;">Чат пока пуст!</div>`; return; }
   box.innerHTML = chatMessages.map(m => {
     const timeStr = m.created_at ? new Date(m.created_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : '';
-    return `<div class="chat-msg-bubble ${m.is_system ? 'system' : ''}"><div class="chat-msg-head"><span><strong style="color:${m.is_system ? 'var(--accent)' : m.is_admin ? '#f43f5e' : '#fff'};">${m.is_system ? '🤖 ЗАНОС' : '@' + m.username}</strong></span><span><span class="num">${timeStr}</span>${isAdmin ? `<button style="background:none;border:none;color:var(--red);cursor:pointer;margin-left:5px;" onclick="deleteChatMsg(${m.id})">✕</button>` : ''}</span></div><div>${String(m.message || '').replace(/</g, '&lt;')}</div></div>`;
+    return `<div class="chat-msg-bubble ${m.is_system ? 'system' : ''}"><div class="chat-msg-head"><span><strong style="color:${m.is_system ? 'var(--accent)' : m.is_admin ? '#f43f5e' : '#fff'};">${m.is_system ? '🎁 СОБЫТИЕ' : '@' + m.username}</strong></span><span><span class="num">${timeStr}</span>${isAdmin ? `<button style="background:none;border:none;color:var(--red);cursor:pointer;margin-left:5px;" onclick="deleteChatMsg(${m.id})">✕</button>` : ''}</span></div><div>${String(m.message || '').replace(/</g, '&lt;')}</div></div>`;
   }).join('');
   box.scrollTop = box.scrollHeight;
 }
@@ -3644,7 +4321,10 @@ function renderDisciplineStats() {
 
 function renderFarmTab() {
   document.getElementById('farmFreebetBadge').textContent = `${Math.round(userProfile?.freebet_balance || 0)} ФР`;
-  renderDailyStreakUI(); renderFortuneWheelUI();
+  renderDailyStreakUI();
+  renderFortuneWheelUI();
+  updateUserPromoCost();
+  loadMyUserPromos();
   const refInput = document.getElementById('myRefLinkInput');
   if (refInput && userProfile?.username) refInput.value = `${window.location.origin}${window.location.pathname}?ref=${encodeURIComponent(userProfile.username)}`;
   const isAdmin = isEffectiveAdmin();
@@ -3658,7 +4338,9 @@ async function loadLeaderboard() {
 }
 function renderLbRowHtml(p, rank) {
   const isMe = currentUser && p.id === currentUser.id, rankClass = rank === 1 ? 'top1' : rank === 2 ? 'top2' : rank === 3 ? 'top3' : '';
-  return `<div class="lb-row ${isMe ? 'me' : ''}" onclick="openPlayerShowcase('${p.id}')"><div style="display:flex;align-items:center;gap:10px;min-width:0;"><div class="lb-rank num ${rankClass}">${rank}</div><div style="min-width:0;"><div style="font-size:13px;font-weight:800;">@${p.username} ${isMe ? '<span class="fb-badge">ВЫ</span>' : ''}</div><div style="font-size:10.5px;color:var(--text-dim);" class="num">Оборот: ${Math.round(p.total_turnover || 0)} BC</div></div></div><div class="num" style="font-size:13.5px;font-weight:900;color:var(--green);">${formatShort(p.balance)} BC</div></div>`;
+  const safeNick = String(p.username || 'player').replace(/'/g, "\\'");
+  const reportBtn = isMe ? '' : `<button class="btn btn-secondary btn-sm" style="padding:4px 7px;" title="Пожаловаться на игрока" onclick="openReportUserModal(event, '${p.id}', '${safeNick}')">🚩</button>`;
+  return `<div class="lb-row ${isMe ? 'me' : ''}" onclick="openPlayerShowcase('${p.id}')"><div style="display:flex;align-items:center;gap:10px;min-width:0;"><div class="lb-rank num ${rankClass}">${rank}</div><div style="min-width:0;"><div style="font-size:13px;font-weight:800;">@${p.username} ${isMe ? '<span class="fb-badge">ВЫ</span>' : ''}</div><div style="font-size:10.5px;color:var(--text-dim);" class="num">Оборот: ${Math.round(p.total_turnover || 0)} BC</div></div></div><div style="display:flex;align-items:center;gap:8px;"><div class="num" style="font-size:13.5px;font-weight:900;color:var(--green);">${formatShort(p.balance)} BC</div>${reportBtn}</div></div>`;
 }
 function openFullLeaderboard() { lbCurrentPage = 1; renderFullLeaderboardPage(1); document.getElementById('fullLeaderboardBackdrop').classList.add('open'); }
 function renderFullLeaderboardPage(page) {
@@ -3685,7 +4367,10 @@ function renderStatsTab() {
   document.getElementById('profileUsernameText').textContent = `@${userProfile.username}`;
   renderDisciplineStats();
   document.getElementById('leaderboardTop5Container').innerHTML = leaderboardList.length === 0 ? `<div style="font-size:12px;color:var(--text-dim);">Загрузка...</div>` : leaderboardList.slice(0, 5).map((p, idx) => renderLbRowHtml(p, idx + 1)).join('');
-  if (isEffectiveAdmin()) loadAdminUsers();
+  if (isEffectiveAdmin()) {
+    loadAdminUsers();
+    loadAdminReports();
+  }
 }
 
 function switchTab(tabName) {
@@ -3708,8 +4393,8 @@ function closeSheetOnBackdrop(e, id) { if (e.target.id === id) closeSheet(id); }
   captureUrlReferral();
   renderNardyTab();
   initMinesBoard();
-  buildDoubleStrip();
-  drawFortuneWheel();
+  startDoubleEngine();
+  startWheelIdleLoop();
   if (localStorage.getItem('betlove_rules_accepted') === '1') {
     const cb = document.getElementById('authRulesCheckbox');
     if (cb) cb.checked = true;
