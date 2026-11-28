@@ -752,6 +752,71 @@
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   .hidden { display: none !important; }
+
+  /* v3.3 Neon Polish & Moderation UI */
+  .topbar {
+    background: linear-gradient(180deg, rgba(9, 13, 26, 0.94), rgba(6, 9, 19, 0.86));
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+  }
+  .panel {
+    background: linear-gradient(165deg, rgba(16, 22, 40, 0.94), rgba(11, 16, 30, 0.96));
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+    transition: border-color 0.2s ease, transform 0.18s ease;
+  }
+  .panel:hover { border-color: var(--border-strong); }
+  .stat-card {
+    background: linear-gradient(145deg, rgba(19, 26, 46, 0.95), rgba(11, 16, 30, 0.95));
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card::after {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(var(--accent-rgb), 0.55), transparent);
+  }
+  .quick-line-pills {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 10px;
+  }
+  .q-pill-btn {
+    border: 1px solid var(--border); background: var(--surface-1); color: var(--text-dim);
+    border-radius: 999px; padding: 5px 11px; font-size: 11.5px; font-weight: 800;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: all 0.16s ease;
+  }
+  .q-pill-btn:hover { border-color: var(--accent); color: #fff; }
+  .q-pill-btn.active {
+    background: var(--accent-soft); border-color: var(--accent); color: var(--accent);
+    box-shadow: var(--glow-accent);
+  }
+  .chat-msg-bubble {
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .chat-msg-bubble:hover { border-color: var(--border-strong); }
+  .chat-nick-btn {
+    background: none; border: none; padding: 0; font: inherit; font-weight: 800;
+    cursor: pointer; text-align: left;
+  }
+  .chat-nick-btn:hover { text-decoration: underline; }
+  .chat-mod-actions {
+    display: inline-flex; align-items: center; gap: 4px; margin-left: 6px;
+  }
+  .chat-mod-btn {
+    background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+    color: var(--text-dim); border-radius: 5px; padding: 1px 5px;
+    font-size: 9.5px; font-weight: 800; cursor: pointer;
+  }
+  .chat-mod-btn:hover { border-color: var(--accent); color: #fff; }
+  .chat-mod-btn.del:hover { border-color: var(--red); color: var(--red); }
+  .role-tag-mod {
+    background: rgba(59, 130, 246, 0.18); color: #93c5fd;
+    border: 1px solid rgba(59, 130, 246, 0.42);
+    font-size: 9.5px; font-weight: 900; padding: 1px 6px; border-radius: 5px;
+  }
+  .session-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 8px;
+    background: var(--surface-2); border: 1px solid var(--border);
+  }
+  .build-footer { opacity: 0.85; }
+
 </style>
 </head>
 <body data-theme="cyan" data-neon="normal" data-compact="0" data-motion="1">
@@ -835,9 +900,14 @@
   <div class="auth-card" style="border-color:rgba(244,63,94,0.5);text-align:center;">
     <div style="font-size:40px;margin-bottom:8px;">🚫</div>
     <div style="font-size:20px;font-weight:900;color:var(--red);margin-bottom:6px;">Аккаунт заблокирован</div>
-    <div style="background:var(--surface-2);border:1px solid rgba(244,63,94,0.35);border-radius:12px;padding:12px;margin-bottom:12px;">
+    <div style="background:var(--surface-2);border:1px solid rgba(244,63,94,0.35);border-radius:12px;padding:12px;margin-bottom:10px;text-align:left;">
       <div style="font-size:11px;color:var(--text-dim);margin-bottom:3px;">Причина блокировки:</div>
-      <div style="font-size:13.5px;font-weight:800;color:#fff;" id="banReasonDisplay">Нарушение правил проекта</div>
+      <div style="font-size:13.5px;font-weight:800;color:#fff;margin-bottom:8px;" id="banReasonDisplay">Нарушение правил проекта</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--border);font-size:11.5px;">
+        <span style="color:var(--text-dim);">Забанил:</span>
+        <strong style="color:var(--accent);" id="bannedByDisplay">@admin</strong>
+      </div>
+      <div style="font-size:10.5px;color:var(--text-dim);margin-top:4px;" id="banBalanceNote">Баланс аккаунта сохранён до выяснения обстоятельств.</div>
     </div>
     <a class="btn btn-blue btn-full" style="text-decoration:none;margin-bottom:8px;" href="https://t.me/debokiyy" target="_blank" rel="noopener noreferrer">✉️ Написать @debokiyy</a>
     <button class="btn btn-secondary btn-full" onclick="logoutCloudUser()">Выйти из аккаунта</button>
@@ -891,7 +961,7 @@
 
     <button id="topSoundBtn" class="icon-action-btn" onclick="toggleQuickSound()" title="Включить/выключить звуки">🔊</button>
 
-    <button id="manualSyncBtn" class="icon-action-btn" onclick="triggerManualSync()" title="Синхронизировать линию и запустить GitHub Actions">
+    <button id="manualSyncBtn" class="icon-action-btn" onclick="triggerManualSync()" title="Обновить линию и баланс">
       <span>↻</span><span class="mobile-hide-lbl" style="font-size:11px;">Синк</span>
     </button>
 
@@ -1005,6 +1075,12 @@
         </div>
         <div class="filter-bar mobile-only" id="mobSportFilterBar"></div>
 
+        <div class="quick-line-pills" id="quickLineFilterPills">
+          <button type="button" class="q-pill-btn active" id="qFilterAllBtn" onclick="setQuickLineFilter('all')">🌐 Все матчи</button>
+          <button type="button" class="q-pill-btn" id="qFilterMyBetsBtn" onclick="setQuickLineFilter('mybets')">🎫 С моими ставками</button>
+          <button type="button" class="q-pill-btn" id="qFilterSoonBtn" onclick="setQuickLineFilter('soon')">⚡ Старт до 2ч</button>
+        </div>
+
         <div id="tournamentFilterRow" style="margin-bottom:10px;">
           <select id="tournamentSelectFilter" class="select" onchange="setTournamentFilter(this.value)" style="padding:7px 11px;font-size:12px;">
             <option value="all">Все турниры / лиги</option>
@@ -1098,9 +1174,21 @@
 
             <div class="mines-grid-5x5" id="minesGrid5x5"></div>
 
-            <button id="minesActionBtn" class="btn btn-gold btn-full" style="font-size:14px;padding:12px;" onclick="onMinesMainBtn()">
-              💣 Начать игру (100 BC)
-            </button>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px;">
+              <button class="btn btn-secondary btn-sm" onclick="document.getElementById('minesStakeInput').value=50;renderMinesPreview();">50</button>
+              <button class="btn btn-secondary btn-sm" onclick="document.getElementById('minesStakeInput').value=250;renderMinesPreview();">250</button>
+              <button class="btn btn-secondary btn-sm" onclick="document.getElementById('minesStakeInput').value=1000;renderMinesPreview();">1000</button>
+              <button class="btn btn-secondary btn-sm" onclick="document.getElementById('minesStakeInput').value=Math.max(1,Math.floor(userProfile?.balance||0));renderMinesPreview();">MAX</button>
+            </div>
+
+            <div style="display:flex;gap:6px;">
+              <button id="minesActionBtn" class="btn btn-gold" style="flex:1;font-size:14px;padding:12px;" onclick="onMinesMainBtn()">
+                💣 Начать игру (100 BC)
+              </button>
+              <button id="minesRandomCellBtn" class="btn btn-secondary hidden" style="padding:12px 14px;font-size:13px;" onclick="openRandomMineCell()" title="Открыть случайную закрытую клетку">
+                🎲 Авто-клетка
+              </button>
+            </div>
           </div>
         </div>
 
@@ -1109,7 +1197,10 @@
           <div class="panel">
             <div class="panel-title">
               <span>🎡 Neon Double • Кольцо 15 секторов</span>
-              <span class="fb-badge num" id="doubleHistoryStats">🔴 0 • ⚫ 0 • 🟢 0</span>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span class="session-pill num" id="doubleSessionNetBadge">Сессия: 0.00 BC</span>
+                <span class="fb-badge num" id="doubleHistoryStats">🔴 0 • ⚫ 0 • 🟢 0</span>
+              </div>
             </div>
             <div class="panel-sub">7 Красных (2x), 7 Чёрных (2x) и 1 Зелёный (14x) • Остановка в случайной точке сектора.</div>
 
@@ -1423,29 +1514,37 @@
       </div>
 
       <div class="panel">
-        <div class="panel-title"><span>💬 Общий чат игроков</span><span class="fb-badge">ONLINE</span></div>
+        <div class="panel-title">
+          <span>💬 Общий чат игроков</span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span style="font-size:10.5px;color:var(--text-dim);">Автомод: ON</span>
+            <span class="fb-badge">ONLINE</span>
+          </div>
+        </div>
+        <div id="chatMuteNoticeBox" class="hidden" style="background:var(--red-soft);border:1px solid rgba(244,63,94,0.4);border-radius:10px;padding:9px 11px;font-size:12px;color:#fecdd3;margin-bottom:8px;"></div>
         <div class="chat-feed-box" id="chatFeedBox"></div>
         <div class="row-2" style="grid-template-columns:1fr auto;">
-          <input id="chatMessageInput" class="input" placeholder="Написать сообщение в чат..." maxlength="240" onkeydown="if(event.key==='Enter')sendChatMessage()">
-          <button class="btn btn-gold" onclick="sendChatMessage()">Отправить</button>
+          <input id="chatMessageInput" class="input" placeholder="Написать в чат (клик по нику = @ответ)..." maxlength="240" onkeydown="if(event.key==='Enter')sendChatMessage()">
+          <button class="btn btn-gold" id="chatSendBtn" onclick="sendChatMessage()">Отправить</button>
         </div>
       </div>
 
       <div id="adminUsersModBox" class="panel hidden" style="border-color: var(--border-strong);">
         <div class="panel-title">
-          <span style="color:var(--accent);">🛡 Админ: управление игроками и жалобы</span>
-          <button class="btn btn-secondary btn-sm" onclick="loadAdminUsers(); loadAdminReports();">↻ Обновить</button>
+          <span style="color:var(--accent);" id="modPanelTitleText">🛡 Модерация: игроки, чат и жалобы</span>
+          <button class="btn btn-secondary btn-sm" onclick="loadAdminUsers(); loadAdminReports(); loadModLogs();">↻ Обновить</button>
         </div>
-        <div class="mode-switch-3" style="margin-bottom:10px;">
+        <div class="mode-switch-4" style="margin-bottom:10px;">
           <button type="button" class="mode-btn active" id="modTabAllUsers" onclick="setAdminModTab('all')">👥 Игроки</button>
           <button type="button" class="mode-btn" id="modTabReportsList" onclick="setAdminModTab('reports')">🚩 Жалобы <span class="nav-pill-count num" id="adminReportsCount">0</span></button>
           <button type="button" class="mode-btn" id="modTabBannedList" onclick="setAdminModTab('banned')">📋 Баны</button>
+          <button type="button" class="mode-btn" id="modTabLogsList" onclick="setAdminModTab('logs')">📜 Логи</button>
         </div>
         <div class="row-2" id="adminUserSearchRow" style="margin-bottom:10px;">
-          <input id="adminUserSearchInput" class="input" placeholder="Поиск по нику или IP..." oninput="loadAdminUsers()">
+          <input id="adminUserSearchInput" class="input" placeholder="Поиск по нику..." oninput="loadAdminUsers()">
           <button class="btn btn-secondary" onclick="loadAdminUsers()">🔍 Найти</button>
         </div>
-        <div id="adminUsersList" style="display:flex;flex-direction:column;gap:8px;max-height:380px;overflow-y:auto;"></div>
+        <div id="adminUsersList" style="display:flex;flex-direction:column;gap:8px;max-height:400px;overflow-y:auto;"></div>
       </div>
 
       <div class="panel">
@@ -1456,7 +1555,7 @@
         <button class="btn btn-danger btn-sm btn-full" onclick="logoutCloudUser()">🚪 Выйти из аккаунта</button>
       </div>
 
-      <div class="build-footer">Сборка приложения: 3.2 Neon • PWA & Physical Sound</div>
+      <div class="build-footer">Сборка приложения: 3.3 Neon • AutoMod, Junior Admins & RAF Engine</div>
     </div>
 
   </main>
@@ -1848,7 +1947,22 @@ let dblHistory = ['red', 'black', 'red', 'green', 'black', 'red', 'black', 'red'
 let dblLastTickIdx = -1;
 
 function isOwnerDebokiy() { return String(userProfile?.username || '').toLowerCase() === 'debokiy'; }
-function isEffectiveAdmin() { return isOwnerDebokiy() || Boolean(userProfile && userProfile.is_admin); }
+function isEffectiveAdmin() { return isOwnerDebokiy() || Boolean(userProfile && (userProfile.is_admin || userProfile.role === 'admin')); }
+function isJuniorAdmin() { return !isEffectiveAdmin() && Boolean(userProfile && (userProfile.is_mod || userProfile.role === 'mod')); }
+function canModerate() { return isEffectiveAdmin() || isJuniorAdmin(); }
+
+let syncInFlight = false;
+let lastManualSyncClickAt = 0;
+let quickLineFilter = 'all';
+let doubleSessionNet = 0;
+let modLogsCache = [];
+
+const CHAT_BANNED_PATTERNS = [
+  /\b(хуй|хуе|хуя|пизд|ебат|ебан|ебл|бляд|блять|сука|суки|пидор|пидар|гандон|мудак|уебок|уёбок|залуп|шлюх|даун|чмо)\b/i,
+  /(https?:\/\/|t\.me\/|discord\.gg|casino|казино|продам\s*акк|куплю\s*акк|накрут)/i
+];
+let chatRecentTimestamps = [];
+let chatLastSentText = '';
 
 // =========================================================
 // ФИЗИЧЕСКИЙ САУНД-ДИЗАЙН (БЕЗ ИИШНЫХ ПИСКОВ)
@@ -2119,56 +2233,52 @@ function updateSyncIndicator(state, text) {
 }
 
 async function triggerManualSync() {
+  const now = Date.now();
+  if (!isEffectiveAdmin() && (now - lastManualSyncClickAt) < 25000) {
+    const waitSec = Math.ceil((25000 - (now - lastManualSyncClickAt)) / 1000);
+    showToast(`⏳ Подожди ${waitSec}с перед следующим обновлением`);
+    return;
+  }
+  lastManualSyncClickAt = now;
+
   const btn = document.getElementById('manualSyncBtn');
   if (btn) btn.classList.add('spin-active');
-  updateSyncIndicator('busy', 'Синк...');
+  updateSyncIndicator('busy', 'Обновление...');
   playUiTone('click');
 
   try {
     const ghPat = (localStorage.getItem('betlove_gh_pat') || '').trim();
-    if (isEffectiveAdmin()) {
-      if (!ghPat) {
-        showToast('⚠️ Укажи и сохрани GitHub токен в ⚙ Настройках');
-      } else {
-        const headers = {
-          Authorization: `Bearer ${ghPat}`,
-          Accept: 'application/vnd.github+json',
-          'X-GitHub-Api-Version': '2022-11-28',
-          'Content-Type': 'application/json'
-        };
-        const listRes = await fetch('https://api.github.com/repos/gosalapsov85-oss/BetLove/actions/workflows', { headers });
-        if (!listRes.ok) {
-          const errJson = await listRes.json().catch(() => ({}));
-          showToast(`❌ GitHub ${listRes.status}: ${errJson.message || 'Not Found'}`);
-        } else {
-          const wfData = await listRes.json();
-          const targetWf = (wfData.workflows || []).find(w => /sync|settle/i.test(w.name) || /sync/i.test(w.path))
-            || (wfData.workflows || []).find(w => !/pages/i.test(w.name));
-          if (!targetWf) {
-            showToast('❌ В репозитории не найден файл воркфлоу в .github/workflows/');
-          } else {
-            const wfRes = await fetch(`https://api.github.com/repos/gosalapsov85-oss/BetLove/actions/workflows/${targetWf.id}/dispatches`, {
-              method: 'POST',
-              headers,
-              body: JSON.stringify({ ref: 'main' })
-            });
-            if (wfRes.status === 204 || wfRes.ok) {
-              showToast(`🚀 Запущен: ${targetWf.name}!`);
-            } else {
-              const errJson = await wfRes.json().catch(() => ({}));
-              showToast(`❌ Ошибка запуска (${wfRes.status}): ${errJson.message || 'Проверь ветку main'}`);
-            }
+    if (isEffectiveAdmin() && ghPat) {
+      const headers = {
+        Authorization: `Bearer ${ghPat}`,
+        Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+        'Content-Type': 'application/json'
+      };
+      const listRes = await fetch('https://api.github.com/repos/gosalapsov85-oss/BetLove/actions/workflows', { headers });
+      if (listRes.ok) {
+        const wfData = await listRes.json();
+        const targetWf = (wfData.workflows || []).find(w => /sync|settle/i.test(w.name) || /sync/i.test(w.path))
+          || (wfData.workflows || []).find(w => !/pages/i.test(w.name));
+        if (targetWf) {
+          const wfRes = await fetch(`https://api.github.com/repos/gosalapsov85-oss/BetLove/actions/workflows/${targetWf.id}/dispatches`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ ref: 'main' })
+          });
+          if (wfRes.status === 204 || wfRes.ok) {
+            showToast(`🚀 Воркер ${targetWf.name} запущен!`);
           }
         }
       }
     }
 
-    await syncAllCloudData(false);
+    await syncAllCloudData(true);
     const tStr = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     updateSyncIndicator('ok', `Синк: ${tStr}`);
   } catch (e) {
     updateSyncIndicator('err', 'Ошибка синка');
-    showToast('❌ Ошибка сети при синке');
+    showToast('❌ Ошибка сети при обновлении');
   } finally {
     if (btn) btn.classList.remove('spin-active');
   }
@@ -2372,11 +2482,13 @@ async function onUserAuthenticated() {
 }
 
 async function loadAdminExtras() {
-  if (!isEffectiveAdmin()) { allPlayersBets = []; adminRequestsList = []; adminReportsCache = []; return; }
-  try {
-    const { data: allBetsData } = await sb.rpc('admin_get_all_bets');
-    if (Array.isArray(allBetsData)) allPlayersBets = allBetsData;
-  } catch (e) {}
+  if (!canModerate()) { allPlayersBets = []; adminRequestsList = []; adminReportsCache = []; return; }
+  if (isEffectiveAdmin()) {
+    try {
+      const { data: allBetsData } = await sb.rpc('admin_get_all_bets');
+      if (Array.isArray(allBetsData)) allPlayersBets = allBetsData;
+    } catch (e) {}
+  }
   await loadAdminReports();
   if (isOwnerDebokiy()) {
     try {
@@ -2387,57 +2499,74 @@ async function loadAdminExtras() {
 }
 
 async function syncAllCloudData(notify = false) {
-  if (!currentUser) return;
-  const [profRes, evRes, betsRes] = await Promise.all([
-    sb.from('profiles').select('*').eq('id', currentUser.id).single(),
-    sb.from('events').select('*').order('start_time', { ascending: false }),
-    sb.from('bets').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false }).limit(150),
-    loadGlobalVisibleBookmakers()
-  ]);
+  if (!currentUser || syncInFlight) return;
+  syncInFlight = true;
+  try {
+    const [profRes, evRes, betsRes] = await Promise.all([
+      sb.from('profiles').select('*').eq('id', currentUser.id).single(),
+      sb.from('events').select('*').order('start_time', { ascending: false }),
+      sb.from('bets').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false }).limit(150),
+      loadGlobalVisibleBookmakers()
+    ]);
 
-  if (profRes.data) userProfile = profRes.data;
-  if (evRes.data) { cloudEvents = evRes.data; trackOddsMovement(cloudEvents); }
-  if (betsRes.data) cloudBets = betsRes.data;
+    if (profRes.data) userProfile = profRes.data;
+    if (evRes.data) { cloudEvents = evRes.data; trackOddsMovement(cloudEvents); }
+    if (betsRes.data) cloudBets = betsRes.data;
 
-  if (isOwnerDebokiy() && userProfile && !userProfile.is_admin) {
-    userProfile.is_admin = true;
-    sb.from('profiles').update({ is_admin: true }).eq('id', currentUser.id).then(() => {});
+    if (isOwnerDebokiy() && userProfile && !userProfile.is_admin) {
+      userProfile.is_admin = true;
+      sb.from('profiles').update({ is_admin: true }).eq('id', currentUser.id).then(() => {});
+    }
+
+    await loadAdminExtras();
+    const tStr = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    updateSyncIndicator('ok', `Синк: ${tStr}`);
+
+    if (userProfile?.is_banned && !isOwnerDebokiy()) {
+      document.getElementById('banReasonDisplay').textContent = userProfile.ban_reason || 'Нарушение правил платформы';
+      document.getElementById('bannedByDisplay').textContent = userProfile.banned_by ? `@${userProfile.banned_by}` : '@debokiy';
+      document.getElementById('banBalanceNote').textContent = `Баланс (${formatShort(userProfile.balance)} BC) сохранён до выяснения обстоятельств.`;
+      document.getElementById('bannedGate').classList.remove('hidden');
+      return;
+    } else {
+      document.getElementById('bannedGate').classList.add('hidden');
+    }
+
+    if (userProfile && userProfile.rules_accepted === false) { document.getElementById('rulesGate').classList.remove('hidden'); return; }
+    else document.getElementById('rulesGate').classList.add('hidden');
+
+    renderHeader();
+    renderAdminVisibility();
+    updateChatMuteBanner();
+    renderCouponUI();
+    if (currentTab === 'events') {
+      if (subMode === 'games247') renderResults24h();
+      else renderEventsTab();
+    }
+    if (currentTab === 'bets') renderBetsTab();
+    if (currentTab === 'farm') renderFarmTab();
+    if (currentTab === 'stats') renderStatsTab();
+    if (notify) showToast('🔄 Линия и баланс обновлены');
+  } finally {
+    syncInFlight = false;
   }
-
-  await loadAdminExtras();
-  const tStr = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-  updateSyncIndicator('ok', `Синк: ${tStr}`);
-
-  if (userProfile?.is_banned && !isOwnerDebokiy()) {
-    document.getElementById('banReasonDisplay').textContent = userProfile.ban_reason || 'Нарушение правил платформы';
-    document.getElementById('bannedGate').classList.remove('hidden');
-    return;
-  } else document.getElementById('bannedGate').classList.add('hidden');
-
-  if (userProfile && userProfile.rules_accepted === false) { document.getElementById('rulesGate').classList.remove('hidden'); return; }
-  else document.getElementById('rulesGate').classList.add('hidden');
-
-  renderHeader();
-  renderAdminVisibility();
-  renderCouponUI();
-  if (currentTab === 'events') {
-    if (subMode === 'games247') renderResults24h();
-    else renderEventsTab();
-  }
-  if (currentTab === 'bets') renderBetsTab();
-  if (currentTab === 'farm') renderFarmTab();
-  if (currentTab === 'stats') renderStatsTab();
-  if (notify) showToast('🔄 Линия и расчёты обновлены');
 }
 
 function renderAdminVisibility() {
   const isAdmin = isEffectiveAdmin();
+  const isMod = canModerate();
+  const syncBtn = document.getElementById('manualSyncBtn');
+  if (syncBtn) syncBtn.classList.toggle('hidden', !isMod);
   document.getElementById('adminCreateBar').classList.toggle('hidden', !isAdmin);
   document.getElementById('adminBookmakerBar').classList.toggle('hidden', !isAdmin);
   document.getElementById('devPromoGenBox').classList.toggle('hidden', !isAdmin);
-  document.getElementById('adminUsersModBox').classList.toggle('hidden', !isAdmin);
+  document.getElementById('adminUsersModBox').classList.toggle('hidden', !isMod);
   document.getElementById('betsSubOthers').classList.toggle('hidden', !isAdmin);
-  document.getElementById('profileRoleBadge').textContent = isOwnerDebokiy() ? '👑 Владелец (@debokiy)' : (isAdmin ? '🛡 Администратор' : 'Игрок');
+  const modTitle = document.getElementById('modPanelTitleText');
+  if (modTitle) modTitle.textContent = isAdmin ? '🛡 Админ: управление игроками и жалобы' : '🛡 Мл. Админ: модерация чата, баны и жалобы';
+  document.getElementById('profileRoleBadge').textContent = isOwnerDebokiy()
+    ? '👑 Владелец (@debokiy)'
+    : (isAdmin ? '🛡 Администратор' : (isJuniorAdmin() ? '🔰 Мл. Админ' : 'Игрок'));
 }
 
 function getRealBetsStatsForEvent(eventId) {
@@ -2575,12 +2704,26 @@ function renderCrashUI() {
   drawCrashCanvas();
 }
 
+let crashResetTimeout = null;
+function scheduleCrashRoundReset() {
+  clearTimeout(crashResetTimeout);
+  crashResetTimeout = setTimeout(() => {
+    crashState = 'waiting';
+    crashCountdown = 15.0;
+    crashBetPlaced = false;
+    crashCashedOut = false;
+    crashPendingCashout = false;
+  }, 2600);
+}
+
 function startCrashEngine() {
   if (crashLoopTimer) return;
-  let lastTick = Date.now();
-  crashLoopTimer = setInterval(async () => {
-    const now = Date.now();
-    const dt = (now - lastTick) / 1000;
+  let lastTick = performance.now();
+  let crashSettling = false;
+
+  function crashFrame(now) {
+    crashLoopTimer = requestAnimationFrame(crashFrame);
+    const dt = Math.min(0.25, (now - lastTick) / 1000);
     lastTick = now;
 
     if (crashState === 'waiting') {
@@ -2590,16 +2733,18 @@ function startCrashEngine() {
         crashCurrentMult = 1.00;
         crashPendingCashout = false;
         crashLockedMult = 0;
+        crashSettling = false;
         if (crashTargetPoint <= 1.00) {
           crashState = 'crashed';
           crashHistory.unshift(1.00);
           if (crashHistory.length > 14) crashHistory.pop();
-          if (crashBetPlaced && !crashCashedOut) {
+          if (crashBetPlaced && !crashCashedOut && !crashSettling) {
+            crashSettling = true;
             playUiTone('boom');
-            await sb.rpc('play_arcade_247', { p_game: 'Neon Crash', p_stake: crashBetStake, p_payout: 0, p_label: 'Краш на 1.00x' });
-            await syncAllCloudData(false);
+            sb.rpc('play_arcade_247', { p_game: 'Neon Crash', p_stake: crashBetStake, p_payout: 0, p_label: 'Краш на 1.00x' })
+              .then(() => syncAllCloudData(false));
           }
-          setTimeout(() => { crashState = 'waiting'; crashCountdown = 15.0; crashBetPlaced = false; crashCashedOut = false; crashPendingCashout = false; }, 2600);
+          scheduleCrashRoundReset();
         } else {
           crashState = 'flying';
         }
@@ -2619,18 +2764,23 @@ function startCrashEngine() {
         crashPendingCashout = false;
         crashHistory.unshift(crashTargetPoint);
         if (crashHistory.length > 14) crashHistory.pop();
-        if (crashBetPlaced && !crashCashedOut) {
+        if (crashBetPlaced && !crashCashedOut && !crashSettling) {
+          crashSettling = true;
           playUiTone('boom');
           showToast(`💥 Взрыв на ${crashTargetPoint.toFixed(2)}x — не успел вывести`);
-          await sb.rpc('play_arcade_247', { p_game: 'Neon Crash', p_stake: crashBetStake, p_payout: 0, p_label: `Краш на ${crashTargetPoint.toFixed(2)}x` });
-          await syncAllCloudData(false);
+          sb.rpc('play_arcade_247', { p_game: 'Neon Crash', p_stake: crashBetStake, p_payout: 0, p_label: `Краш на ${crashTargetPoint.toFixed(2)}x` })
+            .then(() => syncAllCloudData(false));
         }
-        setTimeout(() => { crashState = 'waiting'; crashCountdown = 15.0; crashBetPlaced = false; crashCashedOut = false; crashPendingCashout = false; }, 2600);
+        scheduleCrashRoundReset();
       }
     }
 
-    if (currentTab === 'events' && subMode === 'games247' && game247Tab === 'crash') renderCrashUI();
-  }, 60);
+    if (!document.hidden && currentTab === 'events' && subMode === 'games247' && game247Tab === 'crash') {
+      renderCrashUI();
+    }
+  }
+
+  crashLoopTimer = requestAnimationFrame(crashFrame);
 }
 
 // Фиксация кэфа в момент нажатия + задержка 0.10–0.25 сек
@@ -2721,16 +2871,18 @@ function renderMinesPreview() {
   }
 
   const btn = document.getElementById('minesActionBtn');
+  const rndBtn = document.getElementById('minesRandomCellBtn');
+  if (rndBtn) rndBtn.classList.toggle('hidden', !minesActive);
   if (btn) {
     if (!minesActive) {
-      btn.className = 'btn btn-gold btn-full';
+      btn.className = 'btn btn-gold';
       btn.textContent = `💣 Начать игру (${formatShort(stake)} BC)`;
     } else if (minesSafeOpened > 0) {
-      btn.className = 'btn btn-primary btn-full';
+      btn.className = 'btn btn-primary';
       btn.textContent = `💰 Забрать ${(minesStake * curOdd).toFixed(2)} BC (${curOdd.toFixed(2)}x)`;
     } else {
-      btn.className = 'btn btn-secondary btn-full';
-      btn.textContent = 'Открой любую клетку на поле 5×5';
+      btn.className = 'btn btn-secondary';
+      btn.textContent = 'Открой клетку или жми 🎲';
     }
   }
 }
@@ -2768,6 +2920,15 @@ async function onMinesMainBtn() {
     await sb.rpc('play_arcade_247', { p_game: 'Мины 5x5', p_stake: minesStake, p_payout: payout, p_label: `${minesCount} мин • ${minesSafeOpened} шагов (${mult.toFixed(2)}x)` });
     await syncAllCloudData(false);
   }
+}
+
+function openRandomMineCell() {
+  if (!minesActive) return;
+  const closed = [];
+  for (let i = 0; i < 25; i++) if (!minesRevealed[i]) closed.push(i);
+  if (closed.length === 0) return;
+  const pick = closed[Math.floor(Math.random() * closed.length)];
+  clickMineCell(pick);
 }
 
 async function clickMineCell(idx) {
@@ -2997,6 +3158,13 @@ async function finishDoubleWheelSpin(winIdx) {
       .filter(b => b.color === sec.color)
       .reduce((a, b) => a + Number((b.stake * mult).toFixed(2)), 0);
 
+    doubleSessionNet = Number((doubleSessionNet + (totalPayout - totalStake)).toFixed(2));
+    const sesBadge = document.getElementById('doubleSessionNetBadge');
+    if (sesBadge) {
+      sesBadge.textContent = `Сессия: ${doubleSessionNet > 0 ? '+' : ''}${doubleSessionNet.toFixed(2)} BC`;
+      sesBadge.style.color = doubleSessionNet >= 0 ? 'var(--green)' : 'var(--red)';
+    }
+
     if (totalPayout > 0) {
       playUiTone('win');
       triggerHaptic(24);
@@ -3191,6 +3359,14 @@ function renderFilterBar() {
 
 function setSportFilter(sp) { filterSport = sp; filterTournament = 'all'; renderEventsTab(); }
 function setTournamentFilter(val) { filterTournament = val; renderEventsTab(); }
+function setQuickLineFilter(val) {
+  quickLineFilter = val;
+  ['all', 'mybets', 'soon'].forEach(k => {
+    const id = k === 'all' ? 'qFilterAllBtn' : (k === 'mybets' ? 'qFilterMyBetsBtn' : 'qFilterSoonBtn');
+    document.getElementById(id)?.classList.toggle('active', k === val);
+  });
+  renderEventsTab();
+}
 function onLineSearch(val) {
   lineSearchQuery = String(val || '').trim().toLowerCase();
   document.getElementById('pcSearchInput').value = val;
@@ -3251,10 +3427,21 @@ function renderEventsTab() {
       uniqueT.map(t => `<option value="${t.replace(/"/g, '&quot;')}" ${filterTournament === t ? 'selected' : ''}>${t}</option>`).join('');
   }
 
+  const myPendingEventIds = new Set(
+    cloudBets.filter(b => b.status === 'pending')
+      .flatMap(b => (Array.isArray(b.selections) ? b.selections : []).map(s => String(s.eventId)))
+  );
+  const nowMs = Date.now();
+
   const filtered = sourceList.filter(ev => {
     if (filterSport !== 'Все' && ev.category !== filterSport) return false;
     if (filterTournament !== 'all' && (ev.tournament || 'Турнир') !== filterTournament) return false;
     if (lineSearchQuery && !`${ev.title} ${ev.tournament}`.toLowerCase().includes(lineSearchQuery)) return false;
+    if (quickLineFilter === 'mybets' && !myPendingEventIds.has(String(ev.id))) return false;
+    if (quickLineFilter === 'soon') {
+      const diff = new Date(ev.start_time).getTime() - nowMs;
+      if (diff < 0 || diff > 2 * 3600 * 1000) return false;
+    }
     return true;
   });
 
@@ -3960,12 +4147,18 @@ async function loadMyUserPromos() {
     box.innerHTML = `<div style="font-size:11.5px;color:var(--text-dim);">Ты ещё не создавал дроп-промокоды.</div>`;
     return;
   }
-  box.innerHTML = myUserPromosCache.map(p => `
-    <div class="promo-item-row">
-      <div><strong style="font-family:monospace;color:#fff;">${p.code}</strong> <span style="color:var(--accent);font-weight:800;">+${p.reward} ФР</span></div>
-      <span class="num" style="font-size:11.5px;color:var(--text-dim);">${p.used_count || 0} / ${p.max_uses} акт.</span>
-    </div>
-  `).join('');
+  box.innerHTML = myUserPromosCache.map(p => {
+    const safeC = String(p.code || '').replace(/'/g, "\'");
+    return `
+      <div class="promo-item-row">
+        <div><strong style="font-family:monospace;color:#fff;">${p.code}</strong> <span style="color:var(--accent);font-weight:800;">+${p.reward} ФР</span></div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span class="num" style="font-size:11.5px;color:var(--text-dim);">${p.used_count || 0} / ${p.max_uses} акт.</span>
+          <button class="btn btn-secondary btn-sm" style="padding:3px 7px;" onclick="copyTextQuick('${safeC}')">📋</button>
+        </div>
+      </div>
+    `;
+  }).join('');
 }
 
 async function createUserDropPromo() {
@@ -4149,7 +4342,7 @@ async function submitUserReport(reason) {
 }
 
 async function loadAdminReports() {
-  if (!isEffectiveAdmin()) return;
+  if (!canModerate()) return;
   const { data } = await sb.from('reports').select('*').eq('status', 'open').order('created_at', { ascending: false });
   adminReportsCache = Array.isArray(data) ? data : [];
   const cntEl = document.getElementById('adminReportsCount');
@@ -4163,23 +4356,81 @@ async function resolveUserReport(reportId, status) {
   showToast(status === 'resolved' ? '✅ Жалоба закрыта (меры приняты)' : '✕ Жалоба отклонена');
 }
 
+function copyTextQuick(txt) {
+  if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
+  showToast(`📋 Скопировано: ${txt}`);
+}
+
 function setAdminModTab(tab) {
   adminModTab = tab;
   document.getElementById('modTabAllUsers').classList.toggle('active', tab === 'all');
   document.getElementById('modTabReportsList').classList.toggle('active', tab === 'reports');
   document.getElementById('modTabBannedList').classList.toggle('active', tab === 'banned');
-  document.getElementById('adminUserSearchRow').classList.toggle('hidden', tab === 'reports');
-  renderAdminUsersFromCache();
+  document.getElementById('modTabLogsList')?.classList.toggle('active', tab === 'logs');
+  document.getElementById('adminUserSearchRow').classList.toggle('hidden', tab === 'reports' || tab === 'logs');
+  if (tab === 'logs') loadModLogs();
+  else renderAdminUsersFromCache();
 }
+
+async function logModAction(actionType, targetUsername, details) {
+  try {
+    await sb.from('mod_logs').insert({
+      actor_id: currentUser?.id,
+      actor_username: userProfile?.username || 'mod',
+      action_type: actionType,
+      target_username: targetUsername,
+      details
+    });
+  } catch (e) {}
+}
+
+async function loadModLogs() {
+  if (!canModerate()) return;
+  try {
+    const { data } = await sb.from('mod_logs').select('*').order('created_at', { ascending: false }).limit(40);
+    modLogsCache = Array.isArray(data) ? data : [];
+  } catch (e) { modLogsCache = []; }
+  if (adminModTab === 'logs') renderAdminUsersFromCache();
+}
+
 async function loadAdminUsers() {
-  if (!isEffectiveAdmin()) return;
-  const { data, error } = await sb.rpc('admin_list_users', { p_search: document.getElementById('adminUserSearchInput')?.value || '' });
-  if (!error && Array.isArray(data)) adminUsersCache = data;
+  if (!canModerate()) return;
+  const searchVal = (document.getElementById('adminUserSearchInput')?.value || '').trim();
+  const { data, error } = await sb.rpc('admin_list_users', { p_search: searchVal });
+  if (!error && Array.isArray(data)) {
+    adminUsersCache = data;
+  } else {
+    let q = sb.from('profiles').select('id, username, balance, is_admin, is_mod, role, is_banned, ban_reason, banned_by, chat_muted_until, chat_mute_reason, chat_muted_by').order('balance', { ascending: false }).limit(60);
+    if (searchVal) q = q.ilike('username', `%${searchVal}%`);
+    const fb = await q;
+    if (Array.isArray(fb.data)) adminUsersCache = fb.data;
+  }
   renderAdminUsersFromCache();
 }
+
 function renderAdminUsersFromCache() {
   const container = document.getElementById('adminUsersList');
   if (!container) return;
+  const isFullAdmin = isEffectiveAdmin();
+
+  if (adminModTab === 'logs') {
+    if (modLogsCache.length === 0) {
+      container.innerHTML = `<div style="font-size:12px;color:var(--text-dim);">Журнал действий модераторов пока пуст.</div>`;
+      return;
+    }
+    container.innerHTML = modLogsCache.map(l => {
+      const t = l.created_at ? new Date(l.created_at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+      return `
+        <div class="promo-item-row">
+          <div style="min-width:0;flex:1;">
+            <div style="font-size:11px;color:var(--text-dim);"><strong style="color:var(--accent);">@${l.actor_username}</strong> → <strong>@${l.target_username}</strong> • <span class="num">${t}</span></div>
+            <div style="font-size:12px;color:#fff;margin-top:2px;">${l.details || l.action_type}</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+    return;
+  }
 
   if (adminModTab === 'reports') {
     if (adminReportsCache.length === 0) {
@@ -4187,7 +4438,7 @@ function renderAdminUsersFromCache() {
       return;
     }
     container.innerHTML = adminReportsCache.map(r => {
-      const safeName = String(r.target_username || 'player').replace(/'/g, "\\'");
+      const safeName = String(r.target_username || 'player').replace(/'/g, "\'");
       return `
         <div class="promo-item-row" style="border-color:rgba(244,63,94,0.35);">
           <div style="min-width:0;flex:1;">
@@ -4195,6 +4446,7 @@ function renderAdminUsersFromCache() {
             <div style="font-size:12.5px;font-weight:800;color:#fff;margin-top:2px;">🚩 ${r.reason}</div>
           </div>
           <div style="display:flex;gap:4px;flex-wrap:wrap;">
+            <button class="btn btn-secondary btn-sm" onclick="modMuteChatUser('${r.target_id}', '${safeName}', 60)">🔇 Мут 1ч</button>
             <button class="btn btn-danger btn-sm" onclick="adminToggleBan('${r.target_id}', '${safeName}', true); resolveUserReport('${r.id}', 'resolved');">🚫 Бан</button>
             <button class="btn btn-primary btn-sm" onclick="resolveUserReport('${r.id}', 'resolved')">✓ Решено</button>
             <button class="btn btn-secondary btn-sm" onclick="resolveUserReport('${r.id}', 'dismissed')">✕</button>
@@ -4208,46 +4460,202 @@ function renderAdminUsersFromCache() {
   const list = adminModTab === 'banned' ? adminUsersCache.filter(u => u.is_banned) : adminUsersCache;
   if (list.length === 0) { container.innerHTML = `<div style="font-size:12px;color:var(--text-dim);">Пусто</div>`; return; }
   container.innerHTML = list.map(u => {
-    const isMe = currentUser && u.id === currentUser.id, safeName = String(u.username || 'player').replace(/'/g, "\\'");
+    const isMe = currentUser && u.id === currentUser.id;
+    const safeName = String(u.username || 'player').replace(/'/g, "\'");
+    const isTargetMod = Boolean(u.is_mod || u.role === 'mod');
+    const isMuted = u.chat_muted_until && new Date(u.chat_muted_until).getTime() > Date.now();
+    const roleTag = u.is_admin ? '<span class="fb-badge">ADMIN</span>' : (isTargetMod ? '<span class="role-tag-mod">МЛ.АДМИН</span>' : '');
+    const banTag = u.is_banned ? `<span class="fb-badge" style="color:var(--red);">БАН${u.banned_by ? ' от @' + u.banned_by : ''}</span>` : '';
+    const muteTag = isMuted ? '<span class="fb-badge" style="color:var(--yellow);">МУТ ЧАТА</span>' : '';
+    const subInfo = isFullAdmin
+      ? `Баланс: <strong style="color:var(--green);">${formatShort(u.balance)} BC</strong> • IP: ${u.last_ip || '—'}`
+      : `Баланс: <strong style="color:var(--green);">${formatShort(u.balance)} BC</strong>${u.ban_reason ? ' • ' + u.ban_reason : ''}`;
+
     return `
       <div class="promo-item-row">
         <div style="min-width:0;flex:1;">
-          <div><strong style="color:#fff;">@${u.username}</strong> ${u.is_admin ? '<span class="fb-badge">ADMIN</span>' : ''} ${u.is_banned ? '<span class="fb-badge" style="color:var(--red);">БАН</span>' : ''}</div>
-          <div style="font-size:11px;color:var(--text-dim);" class="num">Баланс: <strong style="color:var(--green);">${formatShort(u.balance)} BC</strong> • IP: ${u.last_ip || '—'}</div>
+          <div><strong style="color:#fff;">@${u.username}</strong> ${roleTag} ${banTag} ${muteTag}</div>
+          <div style="font-size:11px;color:var(--text-dim);" class="num">${subInfo}</div>
         </div>
         ${isMe ? '<span style="font-size:11px;color:var(--text-dim);">Вы</span>' : `
-          <div style="display:flex;gap:4px;">
-            <button class="btn btn-secondary btn-sm" onclick="adminZeroBalance('${u.id}', '${safeName}')">💸</button>
-            ${u.is_banned ? `<button class="btn btn-primary btn-sm" onclick="adminToggleBan('${u.id}', '${safeName}', false)">✅</button>` : `<button class="btn btn-danger btn-sm" onclick="adminToggleBan('${u.id}', '${safeName}', true)">🚫</button>`}
-            <button class="btn btn-danger btn-sm" onclick="adminDeleteAccount('${u.id}', '${safeName}')">🗑</button>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;">
+            ${isMuted
+              ? `<button class="btn btn-secondary btn-sm" onclick="modUnmuteChatUser('${u.id}', '${safeName}')" title="Снять мут чата">🔊</button>`
+              : `<button class="btn btn-secondary btn-sm" onclick="modMuteChatUser('${u.id}', '${safeName}', 60)" title="Мут в чате на 1 час">🔇</button>`}
+            ${u.is_banned
+              ? `<button class="btn btn-primary btn-sm" onclick="adminToggleBan('${u.id}', '${safeName}', false)" title="Разбанить">✅</button>`
+              : `<button class="btn btn-danger btn-sm" onclick="adminToggleBan('${u.id}', '${safeName}', true)" title="Мягкий бан (без обнуления баланса)">🚫</button>`}
+            ${isFullAdmin ? `
+              <button class="btn btn-secondary btn-sm" onclick="adminToggleJuniorMod('${u.id}', '${safeName}', ${!isTargetMod})" title="${isTargetMod ? 'Снять мл. админа' : 'Назначить мл. админом'}">🔰</button>
+              <button class="btn btn-secondary btn-sm" onclick="adminZeroBalance('${u.id}', '${safeName}')" title="Обнулить баланс">💸</button>
+              <button class="btn btn-danger btn-sm" onclick="adminDeleteAccount('${u.id}', '${safeName}')" title="Удалить аккаунт">🗑</button>
+            ` : ''}
           </div>`}
       </div>
     `;
   }).join('');
 }
-async function adminToggleBan(targetId, username, shouldBan) {
-  let reason = '';
-  if (shouldBan) { reason = prompt(`Причина бана @${username}:`, 'Нарушение правил BetLove'); if (reason === null) return; }
-  else if (!confirm(`Разбанить @${username}?`)) return;
-  const { data, error } = await sb.rpc('admin_ban_user', { p_target_id: targetId, p_ban: shouldBan, p_reason: reason });
-  if (error || !data?.ok) { showToast('❌ Ошибка'); return; }
-  await loadAdminUsers(); await loadLeaderboard();
+
+async function adminToggleJuniorMod(targetId, username, makeMod) {
+  if (!isEffectiveAdmin()) return;
+  if (!confirm(`${makeMod ? 'Назначить' : 'Снять'} @${username} ${makeMod ? 'младшим админом' : 'с роли младшего админа'}?`)) return;
+  const { error } = await sb.from('profiles').update({ is_mod: makeMod, role: makeMod ? 'mod' : 'user' }).eq('id', targetId);
+  if (error) { showToast('❌ ' + error.message); return; }
+  await logModAction(makeMod ? 'grant_mod' : 'revoke_mod', username, makeMod ? 'Назначен младшим админом' : 'Снят с младшего админа');
+  showToast(makeMod ? `🔰 @${username} теперь мл. админ` : `Сняты права мл. админа с @${username}`);
+  await loadAdminUsers();
 }
+
+async function modMuteChatUser(targetId, username, minutes = 60, customReason = null) {
+  if (!canModerate()) return;
+  const reason = customReason || prompt(`Причина мута в чате для @${username} (${minutes} мин):`, 'Нарушение правил чата');
+  if (reason === null) return;
+  const untilIso = new Date(Date.now() + minutes * 60000).toISOString();
+  const actorNick = userProfile?.username || 'mod';
+
+  let { error } = await sb.rpc('mod_mute_chat_user', {
+    p_target_id: targetId,
+    p_minutes: minutes,
+    p_reason: reason
+  });
+  if (error) {
+    const upd = await sb.from('profiles').update({
+      chat_muted_until: untilIso,
+      chat_mute_reason: reason,
+      chat_muted_by: actorNick
+    }).eq('id', targetId);
+    error = upd.error;
+  }
+  if (error) { showToast('❌ ' + error.message); return; }
+  await logModAction('chat_mute', username, `Мут в чате на ${minutes}м: ${reason}`);
+  showToast(`🔇 @${username} замьючен в чате на ${minutes} мин`);
+  await loadAdminUsers();
+}
+
+async function modUnmuteChatUser(targetId, username) {
+  if (!canModerate()) return;
+  const actorNick = userProfile?.username || 'mod';
+  let { error } = await sb.rpc('mod_unmute_chat_user', { p_target_id: targetId });
+  if (error) {
+    const upd = await sb.from('profiles').update({
+      chat_muted_until: null,
+      chat_mute_reason: null,
+      chat_muted_by: actorNick
+    }).eq('id', targetId);
+    error = upd.error;
+  }
+  if (error) { showToast('❌ ' + error.message); return; }
+  await logModAction('chat_unmute', username, 'Снят мут в чате');
+  showToast(`🔊 Мут в чате снят с @${username}`);
+  await loadAdminUsers();
+}
+
+async function adminToggleBan(targetId, username, shouldBan) {
+  if (!canModerate()) return;
+  let reason = '';
+  if (shouldBan) {
+    reason = prompt(`Причина бана @${username} (баланс и аккаунт сохраняются):`, 'Нарушение правил BetLove');
+    if (reason === null) return;
+  } else if (!confirm(`Разбанить @${username}?`)) return;
+
+  const actorNick = userProfile?.username || 'admin';
+  const { data, error } = await sb.rpc('admin_ban_user', { p_target_id: targetId, p_ban: shouldBan, p_reason: reason });
+  if (error || !data?.ok) {
+    const upd = await sb.from('profiles').update({
+      is_banned: shouldBan,
+      ban_reason: shouldBan ? reason : null,
+      banned_by: shouldBan ? actorNick : null
+    }).eq('id', targetId);
+    if (upd.error) { showToast('❌ ' + upd.error.message); return; }
+  } else if (shouldBan) {
+    await sb.from('profiles').update({ banned_by: actorNick }).eq('id', targetId).then(() => {});
+  }
+
+  await logModAction(shouldBan ? 'soft_ban' : 'unban', username, shouldBan ? `Мягкий бан (баланс сохранён): ${reason}` : 'Аккаунт разбанен');
+  showToast(shouldBan ? `🚫 @${username} забанен (баланс сохранён)` : `✅ @${username} разбанен`);
+  await loadAdminUsers();
+  await loadLeaderboard();
+}
+
 async function adminZeroBalance(targetId, username) {
+  if (!isEffectiveAdmin()) return;
   if (!confirm(`Обнулить баланс @${username}?`)) return;
   await sb.rpc('admin_reset_balance', { p_target_id: targetId });
+  await logModAction('zero_balance', username, 'Обнуление баланса');
   await loadAdminUsers(); await loadLeaderboard();
 }
+
 async function adminDeleteAccount(targetId, username) {
+  if (!isEffectiveAdmin()) return;
   if (!confirm(`Удалить аккаунт @${username}?`)) return;
   await sb.rpc('admin_delete_user', { p_target_id: targetId });
+  await logModAction('delete_user', username, 'Полное удаление аккаунта');
   await loadAdminUsers(); await loadLeaderboard();
+}
+
+function updateChatMuteBanner() {
+  const box = document.getElementById('chatMuteNoticeBox');
+  const inp = document.getElementById('chatMessageInput');
+  const btn = document.getElementById('chatSendBtn');
+  if (!box || !inp || !btn) return;
+  const mutedUntil = userProfile?.chat_muted_until ? new Date(userProfile.chat_muted_until).getTime() : 0;
+  if (mutedUntil > Date.now() && !isOwnerDebokiy()) {
+    const minsLeft = Math.max(1, Math.ceil((mutedUntil - Date.now()) / 60000));
+    const who = userProfile.chat_muted_by ? `@${userProfile.chat_muted_by}` : 'Автомод';
+    const why = userProfile.chat_mute_reason || 'Нарушение правил чата';
+    box.innerHTML = `🔇 <strong>Вы замьючены в чате</strong> на ${minsLeft} мин. • Выдал: <strong>${who}</strong> • Причина: ${why}`;
+    box.classList.remove('hidden');
+    inp.disabled = true;
+    btn.disabled = true;
+  } else {
+    box.classList.add('hidden');
+    inp.disabled = false;
+    btn.disabled = false;
+  }
+}
+
+function replyToChatUser(username) {
+  const inp = document.getElementById('chatMessageInput');
+  if (!inp || inp.disabled) return;
+  const prefix = `@${username} `;
+  if (!inp.value.startsWith(prefix)) inp.value = prefix + inp.value;
+  inp.focus();
+}
+
+function checkChatAutoMod(rawText) {
+  const normalized = rawText
+    .toLowerCase()
+    .replace(/[@4]/g, 'а')
+    .replace(/[3]/g, 'е')
+    .replace(/[0]/g, 'о')
+    .replace(/[1!]/g, 'и')
+    .replace(/[$5]/g, 'с');
+
+  for (const rx of CHAT_BANNED_PATTERNS) {
+    if (rx.test(rawText) || rx.test(normalized)) {
+      return { blocked: true, reason: 'Запрещённое слово или ссылка в чате', muteMins: 15 };
+    }
+  }
+
+  const now = Date.now();
+  chatRecentTimestamps = chatRecentTimestamps.filter(t => (now - t) < 10000);
+  if (chatRecentTimestamps.length >= 4) {
+    return { blocked: true, reason: 'Автомод: флуд (слишком частые сообщения)', muteMins: 5 };
+  }
+  if (chatLastSentText && normalized === chatLastSentText && rawText.length >= 4) {
+    return { blocked: true, reason: 'Автомод: повтор одинаковых сообщений', muteMins: 5 };
+  }
+
+  chatRecentTimestamps.push(now);
+  chatLastSentText = normalized;
+  return { blocked: false };
 }
 
 async function loadChatMessages() {
   const { data } = await sb.from('chat_messages').select('*').order('created_at', { ascending: false }).limit(35);
   if (Array.isArray(data)) { chatMessages = data.reverse(); renderChatFeed(); }
 }
+
 function subscribeRealtimeChat() {
   if (chatSubscribed || !currentUser) return;
   chatSubscribed = true;
@@ -4260,26 +4668,81 @@ function subscribeRealtimeChat() {
     })
     .subscribe();
 }
+
 function renderChatFeed() {
   const box = document.getElementById('chatFeedBox');
   if (!box) return;
-  const isAdmin = isEffectiveAdmin();
+  const isMod = canModerate();
   if (chatMessages.length === 0) { box.innerHTML = `<div style="font-size:11.5px;color:var(--text-dim);text-align:center;margin:auto;">Чат пока пуст!</div>`; return; }
   box.innerHTML = chatMessages.map(m => {
     const timeStr = m.created_at ? new Date(m.created_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : '';
-    return `<div class="chat-msg-bubble ${m.is_system ? 'system' : ''}"><div class="chat-msg-head"><span><strong style="color:${m.is_system ? 'var(--accent)' : m.is_admin ? '#f43f5e' : '#fff'};">${m.is_system ? '🎁 СОБЫТИЕ' : '@' + m.username}</strong></span><span><span class="num">${timeStr}</span>${isAdmin ? `<button style="background:none;border:none;color:var(--red);cursor:pointer;margin-left:5px;" onclick="deleteChatMsg(${m.id})">✕</button>` : ''}</span></div><div>${String(m.message || '').replace(/</g, '&lt;')}</div></div>`;
+    const safeNick = String(m.username || 'player').replace(/'/g, "\'");
+    const isSelf = currentUser && m.user_id === currentUser.id;
+    const nickColor = m.is_system ? 'var(--accent)' : (m.is_admin ? '#f43f5e' : '#fff');
+    const modControls = (isMod && !m.is_system)
+      ? `<span class="chat-mod-actions">
+          ${!isSelf ? `<button class="chat-mod-btn" title="Мут 15м" onclick="modMuteChatUser('${m.user_id}', '${safeNick}', 15)">🔇15м</button><button class="chat-mod-btn" title="Мут 1ч" onclick="modMuteChatUser('${m.user_id}', '${safeNick}', 60)">1ч</button>` : ''}
+          <button class="chat-mod-btn del" title="Удалить сообщение" onclick="deleteChatMsg(${m.id})">✕</button>
+        </span>`
+      : '';
+    const authorHtml = m.is_system
+      ? `<strong style="color:${nickColor};">🎁 СОБЫТИЕ</strong>`
+      : `<button type="button" class="chat-nick-btn" style="color:${nickColor};" onclick="replyToChatUser('${safeNick}')">@${m.username}</button>`;
+    return `<div class="chat-msg-bubble ${m.is_system ? 'system' : ''}"><div class="chat-msg-head"><span>${authorHtml}</span><span><span class="num">${timeStr}</span>${modControls}</span></div><div>${String(m.message || '').replace(/</g, '&lt;')}</div></div>`;
   }).join('');
   box.scrollTop = box.scrollHeight;
 }
+
 async function sendChatMessage() {
   if (!currentUser || !userProfile) return;
+  const mutedUntil = userProfile?.chat_muted_until ? new Date(userProfile.chat_muted_until).getTime() : 0;
+  if (mutedUntil > Date.now() && !isOwnerDebokiy()) {
+    updateChatMuteBanner();
+    showToast('🔇 У вас активен мут в чате');
+    return;
+  }
+
   const input = document.getElementById('chatMessageInput'), text = (input?.value || '').trim();
   if (!text) return;
+
+  if (!isOwnerDebokiy()) {
+    const autoCheck = checkChatAutoMod(text);
+    if (autoCheck.blocked) {
+      input.value = '';
+      const untilIso = new Date(Date.now() + autoCheck.muteMins * 60000).toISOString();
+      userProfile.chat_muted_until = untilIso;
+      userProfile.chat_mute_reason = autoCheck.reason;
+      userProfile.chat_muted_by = 'Автомод';
+      updateChatMuteBanner();
+      playUiTone('boom');
+      showToast(`🤖 ${autoCheck.reason} (мут ${autoCheck.muteMins} мин)`);
+      await sb.from('profiles').update({
+        chat_muted_until: untilIso,
+        chat_mute_reason: autoCheck.reason,
+        chat_muted_by: 'Автомод'
+      }).eq('id', currentUser.id);
+      await logModAction('automod_mute', userProfile.username, `${autoCheck.reason} (${autoCheck.muteMins}м)`);
+      return;
+    }
+  }
+
   input.value = '';
-  const { error } = await sb.from('chat_messages').insert({ user_id: currentUser.id, username: userProfile.username, is_admin: isEffectiveAdmin(), is_system: false, message: text });
-  if (error) showToast('❌ ' + error.message); else await loadChatMessages();
+  const { error } = await sb.from('chat_messages').insert({
+    user_id: currentUser.id,
+    username: userProfile.username,
+    is_admin: isEffectiveAdmin(),
+    is_system: false,
+    message: text
+  });
+  if (error) showToast('❌ ' + error.message);
+  else await loadChatMessages();
 }
-async function deleteChatMsg(msgId) { await sb.from('chat_messages').delete().eq('id', msgId); chatMessages = chatMessages.filter(m => m.id !== msgId); renderChatFeed(); }
+
+async function deleteChatMsg(msgId) {
+  await sb.from('chat_messages').delete().eq('id', msgId);
+  chatMessages = chatMessages.filter(m => m.id !== msgId);
+  renderChatFeed();
+}
 
 async function openPlayerShowcase(targetId) {
   const box = document.getElementById('playerShowcaseContent');
@@ -4367,7 +4830,7 @@ function renderStatsTab() {
   document.getElementById('profileUsernameText').textContent = `@${userProfile.username}`;
   renderDisciplineStats();
   document.getElementById('leaderboardTop5Container').innerHTML = leaderboardList.length === 0 ? `<div style="font-size:12px;color:var(--text-dim);">Загрузка...</div>` : leaderboardList.slice(0, 5).map((p, idx) => renderLbRowHtml(p, idx + 1)).join('');
-  if (isEffectiveAdmin()) {
+  if (canModerate()) {
     loadAdminUsers();
     loadAdminReports();
   }
