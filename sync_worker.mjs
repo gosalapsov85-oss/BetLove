@@ -44,24 +44,7 @@ function detectFormat(text) {
   if (/\bbo5\b|best of 5/.test(low)) return 'BO5';
   if (/\bbo1\b|best of 1/.test(low)) return 'BO1';
   if (/\bbo3\b|best of 3/.test(low)) return 'BO3';
-  return 'Матч';
-}
-
-async function sbRpc(fnName, params = {}) {
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fnName}`, {
-    method: 'POST',
-    headers: sbHeaders,
-    body: JSON.stringify(params)
-  });
-  const text = await res.text();
-  try { return JSON.parse(text); } catch { return { raw: text }; }
-}
-
-async function getOpenEvents() {
-  const url = `${SUPABASE_URL}/rest/v1/events?status=neq.finished&select=id,title,category,tournament,status,start_time,outcomes`;
-  const res = await fetch(url, { headers: sbHeaders });
-  if (!res.ok) throw new Error(`Failed to load events: ${res.status}`);
-  return res.json();
+  return 'BO3';
 }
 
 function parseJsonArray(val, fallback = []) {
@@ -77,6 +60,125 @@ function parseJsonArray(val, fallback = []) {
   return fallback;
 }
 
+function buildSmartExtraMarkets(outcomes, category, format) {
+  if (!Array.isArray(outcomes) || outcomes.length < 2) return [];
+  const t1 = outcomes[0].name || 'П1';
+  const t2 = outcomes[1].name || 'П2';
+  const o1 = Number(outcomes[0].odd || 1.85);
+  const o2 = Number(outcomes[1].odd || 1.85);
+
+  const p1 = 1 / o1;
+  const p2 = 1 / o2;
+  const share1 = p1 / (p1 + p2);
+  const share2 = 1 - share1;
+
+  const clampOdd = (v) => Number(Math.max(1.12, Math.min(8.5, v)).toFixed(2));
+  const markets = [];
+
+  if (format === 'BO3' && ['CS2', 'Dota 2', 'Valorant', 'LoL'].includes(category)) {
+    // 1. Тотал карт 2.5
+    const closeness = 1 - Math.abs(share1 - share2); // 0..1
+    const overProb = 0.36 + closeness * 0.24;
+    markets.push({
+      id: 'mkt_total_maps_2_5',
+      name: 'Тотал карт (2.5)',
+      outcomes: [
+        { name: 'Больше 2.5', odd: clampOdd(0.95 / overProb) },
+        { name: 'Меньше 2.5', odd: clampOdd(0.95 / (1 - overProb)) }
+      ]
+    });
+
+    // 2. Фора по картам (-1.5 / +1.5)
+    const sweep1Prob = Math.max(0.14, Math.min(0.78, share1 * share1 * 1.15));
+    const sweep2Prob = Math.max(0.14, Math.min(0.78, share2 * share2 * 1.15));
+    markets.push({
+      id: 'mkt_hcap_maps',
+      name: 'Фора по картам',
+      outcomes: [
+        { name: `${t1} (-1.5)`, odd: clampOdd(0.94 / sweep1Prob) },
+        { name: `${t2} (+1.5)`, odd: clampOdd(0.94 / (1 - sweep1Prob)) },
+        { name: `${t2} (-1.5)`, odd: clampOdd(0.94 / sweep2Prob) },
+        { name: `${t1} (+1.5)`, odd: clampOdd(0.94 / (1 - sweep2Prob)) }
+      ]
+    });
+
+    // 3. Победитель 1-й карты
+    const map1P1 = 0.5 + (share1 - 0.5) * 0.82;
+    markets.push({
+      id: 'mkt_map_1_winner',
+      name: 'Победитель 1-й карты',
+      outcomes: [
+        { name: t1, odd: clampOdd(0.94 / map1P1) },
+        { name: t2, odd: clampOdd(0.94 / (1 - map1P1)) }
+      ]
+    });
+  }
+
+  if (category === 'CS2') {
+    markets.push({
+      id: 'mkt_cs2_rounds_m1',
+      name: 'Тотал раундов на 1-й карте (21.5)',
+      outcomes: [
+        { name: 'Больше 21.5', odd: 1.86 },
+        { name: 'Меньше 21.5', odd: 1.92 }
+      ]
+    });
+    markets.push({
+      id: 'mkt_cs2_ot',
+      name: 'Овертайм на 1-й карте',
+      outcomes: [
+        { name: 'Да', odd: 5.40 },
+        { name: 'Нет', odd: 1.13 }
+      ]
+    });
+  } else if (category === 'Футбол') {
+    markets.push({
+      id: 'mkt_fb_total_2_5',
+      name: 'Тотал голов (2.5)',
+      outcomes: [
+        { name: 'Больше 2.5', odd: 1.88 },
+        { name: 'Меньше 2.5', odd: 1.90 }
+      ]
+    });
+    markets.push({
+      id: 'mkt_fb_btts',
+      name: 'Обе забьют',
+      outcomes: [
+        { name: 'Да', odd: 1.82 },
+        { name: 'Нет', odd: 1.96 }
+      ]
+    });
+  } else if (['Хоккей', 'Баскетбол', 'Теннис', 'MMA / Бокс'].includes(category)) {
+    markets.push({
+      id: 'mkt_sport_total',
+      name: 'Основной тотал матча',
+      outcomes: [
+        { name: 'Тотал Больше', odd: 1.90 },
+        { name: 'Тотал Меньше', odd: 1.90 }
+      ]
+    });
+  }
+
+  return markets;
+}
+
+async function sbRpc(fnName, params = {}) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fnName}`, {
+    method: 'POST',
+    headers: sbHeaders,
+    body: JSON.stringify(params)
+  });
+  const text = await res.text();
+  try { return JSON.parse(text); } catch { return { raw: text }; }
+}
+
+async function getOpenEvents() {
+  const url = `${SUPABASE_URL}/rest/v1/events?status=neq.finished&select=id,title,category,tournament,format,status,start_time,outcomes,extra_markets`;
+  const res = await fetch(url, { headers: sbHeaders });
+  if (!res.ok) throw new Error(`Failed to load events: ${res.status}`);
+  return res.json();
+}
+
 function parseMarketWinner(market) {
   if (!market) return null;
   const prices = parseJsonArray(market.outcomePrices, []);
@@ -87,7 +189,6 @@ function parseMarketWinner(market) {
   const winIdx = prices.findIndex(p => Number(p) >= 0.985);
   if (winIdx >= 0) return winIdx;
 
-  // Возврат только при официальной отмене/ничьей 50/50
   if (isResolved && prices.length >= 2 && Math.abs(Number(prices[0]) - 0.5) < 0.02 && Math.abs(Number(prices[1]) - 0.5) < 0.02) {
     return -1;
   }
@@ -103,7 +204,6 @@ async function checkPolymarketEvent(ev) {
 
   if (!baseId) return null;
 
-  // 1. Проверка через /events?id=...
   const evRes = await fetch(`https://gamma-api.polymarket.com/events?id=${encodeURIComponent(baseId)}`);
   if (evRes.ok) {
     const evRows = await evRes.json();
@@ -115,7 +215,6 @@ async function checkPolymarketEvent(ev) {
     }
   }
 
-  // 2. Проверка напрямую через /markets?id=...
   const mRes = await fetch(`https://gamma-api.polymarket.com/markets?id=${encodeURIComponent(baseId)}`);
   if (mRes.ok) {
     const mRows = await mRes.json();
@@ -125,6 +224,28 @@ async function checkPolymarketEvent(ev) {
   }
 
   return null;
+}
+
+async function enrichExistingEventsWithoutExtras(openEvents) {
+  const missing = openEvents.filter(e =>
+    Array.isArray(e.outcomes) &&
+    e.outcomes.length >= 2 &&
+    (!Array.isArray(e.extra_markets) || e.extra_markets.length === 0)
+  );
+
+  for (const ev of missing.slice(0, 40)) {
+    const generated = buildSmartExtraMarkets(ev.outcomes, ev.category || 'CS2', ev.format || 'BO3');
+    if (generated.length > 0) {
+      await fetch(`${SUPABASE_URL}/rest/v1/events?id=eq.${encodeURIComponent(ev.id)}`, {
+        method: 'PATCH',
+        headers: sbHeaders,
+        body: JSON.stringify({ extra_markets: generated })
+      });
+    }
+  }
+  if (missing.length > 0) {
+    console.log(`Enriched ${Math.min(missing.length, 40)} events with extra markets.`);
+  }
 }
 
 async function syncFreshSportsEvents() {
@@ -158,7 +279,6 @@ async function syncFreshSportsEvents() {
         const pricesRaw = parseJsonArray(mainMkt.outcomePrices, []);
         if (namesRaw.length < 2 || pricesRaw.length < 2) continue;
 
-        // Отбрасываем совсем мёртвые кэфы 1.01 vs 50.0
         const p0 = Number(pricesRaw[0] || 0.5);
         const p1 = Number(pricesRaw[1] || 0.5);
         if (p0 < 0.04 || p0 > 0.96 || p1 < 0.04 || p1 > 0.96) continue;
@@ -171,8 +291,10 @@ async function syncFreshSportsEvents() {
           };
         });
 
-        // Доп. рынки (тоталы, форы, карты)
-        const extra_markets = markets.slice(1, 6).map((em, idx) => {
+        const format = detectFormat(fullText);
+
+        // Реальные доп. рынки из Polymarket + авто-роспись (форы, тоталы, карты)
+        let extra_markets = markets.slice(1, 8).map((em, idx) => {
           const eNames = parseJsonArray(em.outcomes, []);
           const ePrices = parseJsonArray(em.outcomePrices, []);
           if (eNames.length < 2) return null;
@@ -186,9 +308,12 @@ async function syncFreshSportsEvents() {
           };
         }).filter(Boolean);
 
+        if (extra_markets.length === 0) {
+          extra_markets = buildSmartExtraMarkets(outcomes, category, format);
+        }
+
         const rawStart = ev.startDate || mainMkt.endDate || new Date(Date.now() + 3600000).toISOString();
         const startTimeMs = new Date(rawStart).getTime();
-        // Берём только будущие или недавно стартовавшие матчи
         if (!Number.isFinite(startTimeMs) || startTimeMs < Date.now() - 2 * 3600000) continue;
 
         const tourneyName = (ev.series && ev.series[0]?.title)
@@ -200,7 +325,7 @@ async function syncFreshSportsEvents() {
           title: String(ev.title).slice(0, 110),
           category,
           tournament: String(tourneyName).slice(0, 70),
-          format: detectFormat(fullText),
+          format,
           start_time: new Date(Math.max(startTimeMs, Date.now() + 10 * 60000)).toISOString(),
           outcomes,
           extra_markets
@@ -214,9 +339,7 @@ async function syncFreshSportsEvents() {
   const payload = Array.from(collected.values()).slice(0, 35);
   if (payload.length > 0) {
     const upserted = await sbRpc('admin_upsert_events', { p_events: payload });
-    console.log(`Synced ${payload.length} clean sports/esports events:`, upserted);
-  } else {
-    console.log('No new clean sports/esports events found right now.');
+    console.log(`Synced ${payload.length} sports/esports events with extra markets:`, upserted);
   }
 }
 
@@ -253,12 +376,11 @@ async function checkSharpApiEvents(sharpEvents) {
         }
 
         if (winnerIndex !== null) {
-          const result = await sbRpc('settle_match_result', {
+          await sbRpc('settle_match_result', {
             p_event_id: ev.id,
             p_winner_index: winnerIndex,
             p_score: `${homeScore}:${awayScore}`
           });
-          console.log(`Settled SharpAPI ${ev.id} (${ev.title}) ${homeScore}:${awayScore} -> winner ${winnerIndex}:`, result);
         }
       }
     } catch (err) {
@@ -267,17 +389,7 @@ async function checkSharpApiEvents(sharpEvents) {
   }
 }
 
-async function cleanupPoliticalTrash() {
-  const res = await fetch(
-    `${SUPABASE_URL}/rest/v1/events?tournament=eq.Polymarket%20Feed`,
-    { method: 'DELETE', headers: sbHeaders }
-  );
-  if (res.ok) console.log('Cleaned old political Polymarket Feed items.');
-}
-
 async function main() {
-  await cleanupPoliticalTrash();
-
   const openEvents = await getOpenEvents();
   console.log(`Open events in DB: ${openEvents.length}`);
 
@@ -301,6 +413,7 @@ async function main() {
 
   await checkSharpApiEvents(openEvents.filter(e => String(e.id).startsWith('ext_')));
   await syncFreshSportsEvents();
+  await enrichExistingEventsWithoutExtras(openEvents);
 
   const staleClosed = await sbRpc('close_stale_events_24h');
   console.log('Stale >36h events closed:', staleClosed);
