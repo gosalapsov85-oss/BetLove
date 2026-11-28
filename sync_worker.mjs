@@ -19,46 +19,82 @@ async function sbRpc(fnName, params = {}) {
     body: JSON.stringify(params)
   });
   const text = await res.text();
-  try { return JSON.parse(text); } catch { return { raw: text }; }
+  try {
+    return JSON.parse(text);
+  } catch {
+    return { raw: text };
+  }
 }
 
 async function getOpenEvents() {
   const url = `${SUPABASE_URL}/rest/v1/events?status=neq.finished&select=id,title,status,start_time,outcomes`;
   const res = await fetch(url, { headers: sbHeaders });
-  if (!res.ok) throw new Error(`Failed to load events: ${res.status}`);
+  if (!res.ok) {
+    throw new Error(`Failed to load events: ${res.status}`);
+  }
   return res.json();
 }
 
-async function checkPolymarketEvent(ev) {
-  const marketId = String(ev.id).replace(/^pm_/, '');
-  const res = await fetch(`https://gamma-api.polymarket.com/markets?id=${encodeURIComponent(marketId)}`);
-  if (!res.ok) return null;
-  const rows = await res.json();
-  const m = Array.isArray(rows) ? rows[0] : null;
-  if (!m || !m.closed) return null;
+function parseMarketWinner(market) {
+  if (!market || !market.closed) return null;
 
   let prices = [];
   try {
-    prices = typeof m.outcomePrices === 'string' ? JSON.parse(m.outcomePrices) : (m.outcomePrices || []);
+    prices = typeof market.outcomePrices === 'string'
+      ? JSON.parse(market.outcomePrices)
+      : (market.outcomePrices || []);
   } catch {
     prices = [];
   }
 
-  const winIdx = prices.findIndex(p => Number(p) >= 0.98);
+  const winIdx = prices.findIndex(p => Number(p) >= 0.95);
   return winIdx >= 0 ? winIdx : -1;
+}
+
+async function checkPolymarketEvent(ev) {
+  const raw = String(ev.id).replace(/^pm_/, '');
+  const parts = raw.split('_');
+  const baseId = parts[0];
+  const marketIdx = parts.length > 1 ? Number(parts[1]) : 0;
+
+  if (!baseId) return null;
+
+  // 1. Проверяем как событие /events?id=... (актуально для рынков с суффиксами _0, _1, _2)
+  const evRes = await fetch(`https://gamma-api.polymarket.com/events?id=${encodeURIComponent(baseId)}`);
+  if (evRes.ok) {
+    const evRows = await evRes.json();
+    const eventObj = Array.isArray(evRows) ? evRows[0] : null;
+    if (eventObj && Array.isArray(eventObj.markets) && eventObj.markets.length > 0) {
+      const targetMarket = eventObj.markets[marketIdx] || eventObj.markets[0];
+      const resIdx = parseMarketWinner(targetMarket);
+      if (resIdx !== null) return resIdx;
+    }
+  }
+
+  // 2. Фоллбэк: проверяем напрямую через /markets?id=...
+  const mRes = await fetch(`https://gamma-api.polymarket.com/markets?id=${encodeURIComponent(baseId)}`);
+  if (mRes.ok) {
+    const mRows = await mRes.json();
+    const mObj = Array.isArray(mRows) ? mRows[0] : null;
+    const resIdx = parseMarketWinner(mObj);
+    if (resIdx !== null) return resIdx;
+  }
+
+  return null;
 }
 
 async function syncFreshPolymarketMarkets() {
   const res = await fetch('https://gamma-api.polymarket.com/markets?closed=false&limit=30');
   if (!res.ok) return;
+
   const markets = await res.json();
   if (!Array.isArray(markets) || markets.length === 0) return;
 
   const payload = markets
-    .filter(m => m.question && m.endDate)
+    .filter(m => m && m.id && m.question)
     .slice(0, 15)
     .map((m, i) => {
-      let outcomesRaw = ['Yes', 'No'];
+      let outcomesRaw = ['Да', 'Нет'];
       let pricesRaw = ['0.5', '0.5'];
       try {
         outcomesRaw = typeof m.outcomes === 'string' ? JSON.parse(m.outcomes) : (m.outcomes || outcomesRaw);
@@ -78,7 +114,7 @@ async function syncFreshPolymarketMarkets() {
         id: `pm_${m.id}`,
         title: String(m.question).slice(0, 110),
         category: 'CS2',
-        tournament: 'Polymarket Live Feed',
+        tournament: 'Polymarket Feed',
         format: 'BO3',
         start_time: new Date(startMs).toISOString(),
         outcomes,
@@ -117,7 +153,7 @@ async function main() {
   await syncFreshPolymarketMarkets();
 
   const staleClosed = await sbRpc('close_stale_events_24h');
-  console.log('Stale >24h events closed:', staleClosed);
+  console.log('Stale events closed:', staleClosed);
 }
 
 main().catch(err => {
