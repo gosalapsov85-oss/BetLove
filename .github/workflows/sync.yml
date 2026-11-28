@@ -1,20 +1,27 @@
 name: BetLove Cloud Sync & Settle
 
 on:
-  schedule:
-    - cron: '*/5 * * * *' # Runs every 5 minutes
   workflow_dispatch:
+  schedule:
+    - cron: '*/5 * * * *'
 
 jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: '20'
+
       - name: Run BetLove sync & settle worker
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          SHARPAPI_KEY: ${{ secrets.SHARPAPI_KEY }}
+          PANDASCORE_KEY: ${{ secrets.PANDASCORE_KEY }}
+          ODDSPAPI_KEY: ${{ secrets.ODDSPAPI_KEY }}
         run: node sync_worker.mjs
