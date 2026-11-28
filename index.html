@@ -3,46 +3,57 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#0b0c10">
+<meta name="theme-color" content="#060811">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BetLove">
-<title>BetLove — Симулятор ставок и Нарды 24/7</title>
-<link id="appFavicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230c0d12'/%3E%3Cpath d='M256 420C256 420 84 312 84 188C84 128 130 84 188 84C222 84 246 102 256 122C266 102 290 84 324 84C382 84 428 128 428 188C428 312 256 420 256 420Z' stroke='%23ef4444' stroke-width='34' fill='rgba(239,68,68,0.18)'/%3E%3Cpath d='M105 292L332 148L280 226L416 186L186 338L238 258L105 292Z' fill='%23ffd600'/%3E%3C/svg%3E">
+<title>BetLove — Киберспорт, Спорт и Нарды 24/7</title>
+<link id="appFavicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23080b14'/%3E%3Cpath d='M256 420C256 420 84 312 84 188C84 128 130 84 188 84C222 84 246 102 256 122C266 102 290 84 324 84C382 84 428 128 428 188C428 312 256 420 256 420Z' stroke='%23f43f5e' stroke-width='34' fill='rgba(244,63,94,0.2)'/%3E%3Cpath d='M105 292L332 148L280 226L416 186L186 338L238 258L105 292Z' fill='%2322d3ee'/%3E%3C/svg%3E">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root {
-    --bg: #0b0c10;
-    --surface-1: #13151d;
-    --surface-2: #1a1d27;
-    --surface-3: #222633;
-    --surface-hover: #292e3e;
-    --border: rgba(255, 255, 255, 0.07);
-    --border-strong: rgba(255, 255, 255, 0.14);
-    --text: #f5f7fa;
-    --text-dim: #8e96aa;
+    --bg: #060811;
+    --surface-1: #0d1221;
+    --surface-2: #131a2e;
+    --surface-3: #1a233d;
+    --surface-hover: #212c4d;
+    --border: rgba(56, 189, 248, 0.13);
+    --border-strong: rgba(56, 189, 248, 0.28);
+    --text: #f8fafc;
+    --text-dim: #8a97b3;
+    --cyan: #22d3ee;
+    --cyan-soft: rgba(34, 211, 238, 0.14);
+    --purple: #a855f7;
+    --purple-soft: rgba(168, 85, 247, 0.15);
     --yellow: #ffd600;
     --yellow-soft: rgba(255, 214, 0, 0.14);
-    --green: #00c875;
-    --green-soft: rgba(0, 200, 117, 0.14);
-    --red: #ff4757;
-    --red-soft: rgba(255, 71, 87, 0.15);
-    --blue: #2563eb;
-    --radius: 14px;
+    --green: #10b981;
+    --green-soft: rgba(16, 185, 129, 0.15);
+    --red: #f43f5e;
+    --red-soft: rgba(244, 63, 94, 0.16);
+    --blue: #3b82f6;
+    --neon-k: 1;
+    --glow-cyan: 0 0 20px rgba(34, 211, 238, calc(0.24 * var(--neon-k)));
+    --glow-purple: 0 0 22px rgba(168, 85, 247, calc(0.22 * var(--neon-k)));
+    --glow-gold: 0 0 18px rgba(255, 214, 0, calc(0.22 * var(--neon-k)));
+    --radius: 16px;
     --nav-safe-bottom: max(env(safe-area-inset-bottom, 0px), 46px);
   }
 
-  * {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-    -webkit-tap-highlight-color: transparent;
-  }
+  body[data-neon="off"] { --neon-k: 0; }
+  body[data-neon="soft"] { --neon-k: 0.45; }
+  body[data-neon="ultra"] { --neon-k: 1.55; }
+  body[data-motion="0"] * { transition: none !important; animation: none !important; }
 
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html { scroll-behavior: smooth; }
 
   html, body {
-    background-color: var(--bg);
+    background:
+      radial-gradient(920px 540px at 8% -6%, rgba(34, 211, 238, calc(0.11 * var(--neon-k))), transparent 65%),
+      radial-gradient(840px 500px at 92% 4%, rgba(168, 85, 247, calc(0.12 * var(--neon-k))), transparent 65%),
+      radial-gradient(720px 440px at 50% 100%, rgba(16, 185, 129, calc(0.06 * var(--neon-k))), transparent 70%),
+      var(--bg);
     color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Inter, Arial, sans-serif;
     line-height: 1.38;
@@ -56,624 +67,283 @@
   @media (min-width: 1024px) {
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: var(--bg); }
-    ::-webkit-scrollbar-thumb { background: #262a38; border-radius: 99px; }
-    ::-webkit-scrollbar-thumb:hover { background: #363c50; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334155; }
   }
 
   .auth-gate {
-    position: fixed;
-    inset: 0;
-    z-index: 9000;
-    background: radial-gradient(circle at 50% 25%, #191c28 0%, #0b0c10 75%);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 18px;
-    overflow-y: auto;
+    position: fixed; inset: 0; z-index: 9000;
+    background: radial-gradient(circle at 50% 25%, #131b33 0%, #060811 75%);
+    display: flex; align-items: center; justify-content: center;
+    padding: 18px; overflow-y: auto;
   }
   .auth-card {
-    width: 100%;
-    max-width: 400px;
+    width: 100%; max-width: 400px;
     background: var(--surface-1);
     border: 1px solid var(--border-strong);
-    border-radius: 22px;
-    padding: 24px 20px;
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85);
+    border-radius: 22px; padding: 24px 20px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85), var(--glow-cyan);
   }
-  .auth-logo-wrap {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    margin-bottom: 6px;
-  }
+  .auth-logo-wrap { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 6px; }
   .auth-emblem {
-    width: 44px;
-    height: 44px;
-    border-radius: 13px;
-    background: var(--surface-2);
-    border: 1px solid rgba(255, 214, 0, 0.35);
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    width: 44px; height: 44px; border-radius: 13px;
+    background: linear-gradient(135deg, rgba(34,211,238,0.18), rgba(168,85,247,0.22));
+    border: 1px solid rgba(34, 211, 238, 0.45);
+    box-shadow: var(--glow-cyan);
+    display: flex; align-items: center; justify-content: center;
   }
-  .w-bet { color: var(--yellow); }
+  .w-bet { color: var(--cyan); }
   .w-love { color: var(--red); }
 
   .btn-blue-rules {
     width: 100%;
-    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-    color: #ffffff;
+    background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+    color: #fff;
     border: 1px solid rgba(96, 165, 250, 0.45);
-    border-radius: 11px;
-    padding: 10px 14px;
-    font-size: 13px;
-    font-weight: 800;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    box-shadow: 0 6px 20px rgba(37, 99, 235, 0.35);
+    border-radius: 11px; padding: 10px 14px;
+    font-size: 13px; font-weight: 800; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+    box-shadow: 0 6px 20px rgba(59, 130, 246, 0.35);
     margin-bottom: 10px;
   }
 
   .rules-check-row {
-    display: flex;
-    align-items: flex-start;
-    gap: 9px;
-    background: var(--surface-2);
-    border: 1px solid var(--border-strong);
-    border-radius: 11px;
-    padding: 10px 11px;
-    margin-bottom: 12px;
-    cursor: pointer;
-    font-size: 12px;
-    color: var(--text);
-    line-height: 1.4;
+    display: flex; align-items: flex-start; gap: 9px;
+    background: var(--surface-2); border: 1px solid var(--border-strong);
+    border-radius: 11px; padding: 10px 11px; margin-bottom: 12px;
+    cursor: pointer; font-size: 12px; color: var(--text); line-height: 1.4;
   }
-  .rules-check-row input {
-    margin-top: 2px;
-    width: 16px;
-    height: 16px;
-    accent-color: #2563eb;
-    flex-shrink: 0;
-    cursor: pointer;
-  }
+  .rules-check-row input { margin-top: 2px; width: 16px; height: 16px; accent-color: var(--cyan); flex-shrink: 0; cursor: pointer; }
 
-  .rule-block {
-    background: var(--surface-2);
-    border: 1px solid var(--border-strong);
-    border-radius: 12px;
-    padding: 12px 13px;
-    margin-bottom: 9px;
-  }
-  .rule-block-head {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    font-size: 13px;
-    font-weight: 800;
-    color: #fff;
-    margin-bottom: 4px;
-  }
-  .rule-block-text {
-    font-size: 12px;
-    color: var(--text-dim);
-    line-height: 1.48;
-  }
-  .rule-warn-box {
-    background: rgba(255, 71, 87, 0.1);
-    border: 1px solid rgba(255, 71, 87, 0.35);
-    border-radius: 12px;
-    padding: 11px 13px;
-    font-size: 12px;
-    color: #fca5a5;
-    line-height: 1.45;
-    margin-bottom: 12px;
-  }
+  .rule-block { background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 12px; padding: 12px 13px; margin-bottom: 9px; }
+  .rule-block-head { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 800; color: #fff; margin-bottom: 4px; }
+  .rule-block-text { font-size: 12px; color: var(--text-dim); line-height: 1.48; }
+  .rule-warn-box { background: rgba(244, 63, 94, 0.1); border: 1px solid rgba(244, 63, 94, 0.35); border-radius: 12px; padding: 11px 13px; font-size: 12px; color: #fda4af; line-height: 1.45; margin-bottom: 12px; }
 
   .easter-egg-box {
     margin-top: 12px;
-    background: linear-gradient(135deg, rgba(37, 99, 235, 0.14) 0%, rgba(255, 214, 0, 0.12) 100%);
-    border: 1px dashed rgba(255, 214, 0, 0.55);
-    border-radius: 14px;
-    padding: 13px 14px;
-    text-align: center;
+    background: linear-gradient(135deg, rgba(34, 211, 238, 0.14) 0%, rgba(168, 85, 247, 0.14) 100%);
+    border: 1px dashed rgba(34, 211, 238, 0.55);
+    border-radius: 14px; padding: 13px 14px; text-align: center;
   }
   .secret-code-pill {
-    display: inline-block;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 14px;
-    font-weight: 900;
-    letter-spacing: 1.4px;
-    color: var(--yellow);
-    background: rgba(0, 0, 0, 0.45);
-    border: 1px solid rgba(255, 214, 0, 0.35);
-    padding: 5px 12px;
-    border-radius: 8px;
-    margin: 6px 0 10px;
+    display: inline-block; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 14px; font-weight: 900; letter-spacing: 1.4px; color: var(--cyan);
+    background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(34, 211, 238, 0.38);
+    padding: 5px 12px; border-radius: 8px; margin: 6px 0 10px;
   }
 
   .chat-feed-box {
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 10px;
-    height: 220px;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-    margin-bottom: 8px;
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px; height: 220px; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 7px; margin-bottom: 8px;
   }
-  .chat-msg-bubble {
-    background: var(--surface-1);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 7px 10px;
-    font-size: 12px;
-  }
-  .chat-msg-bubble.system {
-    background: rgba(255, 214, 0, 0.08);
-    border-color: rgba(255, 214, 0, 0.28);
-  }
-  .chat-msg-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-    font-size: 10.5px;
-    color: var(--text-dim);
-    margin-bottom: 2px;
-  }
+  .chat-msg-bubble { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 7px 10px; font-size: 12px; }
+  .chat-msg-bubble.system { background: rgba(34, 211, 238, 0.08); border-color: rgba(34, 211, 238, 0.28); }
+  .chat-msg-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 10.5px; color: var(--text-dim); margin-bottom: 2px; }
 
   .bet-anim-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 9500;
-    background: rgba(7, 8, 12, 0.84);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
+    position: fixed; inset: 0; z-index: 9500;
+    background: rgba(5, 7, 15, 0.85); backdrop-filter: blur(10px);
+    display: none; align-items: center; justify-content: center; padding: 20px;
   }
   .bet-anim-overlay.active { display: flex; animation: fadeIn 0.16s ease; }
   @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
   .bet-ticket-pop {
-    width: 100%;
-    max-width: 330px;
-    background: var(--surface-1);
-    border: 1px solid rgba(255, 214, 0, 0.45);
-    border-radius: 20px;
-    padding: 22px 18px;
-    text-align: center;
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85);
-    animation: ticketSpring 0.38s cubic-bezier(0.18, 1.25, 0.32, 1);
+    width: 100%; max-width: 330px; background: var(--surface-1);
+    border: 1px solid rgba(34, 211, 238, 0.5); border-radius: 20px;
+    padding: 22px 18px; text-align: center;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85), var(--glow-cyan);
+    animation: ticketSpring 0.36s cubic-bezier(0.18, 1.25, 0.32, 1);
   }
-  @keyframes ticketSpring {
-    0% { transform: scale(0.75) translateY(26px); opacity: 0; }
-    100% { transform: scale(1) translateY(0); opacity: 1; }
-  }
-
+  @keyframes ticketSpring { 0% { transform: scale(0.75) translateY(26px); opacity: 0; } 100% { transform: scale(1) translateY(0); opacity: 1; } }
   .ticket-check-ring {
-    width: 52px;
-    height: 52px;
-    border-radius: 50%;
-    background: var(--yellow);
-    color: #0b0c10;
-    font-size: 24px;
-    font-weight: 900;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin: 0 auto 10px;
+    width: 52px; height: 52px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--cyan), var(--purple));
+    color: #05070e; font-size: 24px; font-weight: 900;
+    display: flex; align-items: center; justify-content: center; margin: 0 auto 10px;
+    box-shadow: var(--glow-cyan);
   }
+  .ticket-stamp { display: inline-block; border: 1px solid var(--green); color: var(--green); font-weight: 800; font-size: 10.5px; letter-spacing: 1.2px; padding: 3px 9px; border-radius: 6px; margin-bottom: 8px; background: var(--green-soft); }
 
-  .ticket-stamp {
-    display: inline-block;
-    border: 1px solid var(--green);
-    color: var(--green);
-    font-weight: 800;
-    font-size: 10.5px;
-    letter-spacing: 1.2px;
-    padding: 3px 9px;
-    border-radius: 6px;
-    margin-bottom: 8px;
-    background: var(--green-soft);
-  }
-
+  /* Шапка с индикатором синка, ручным запуском, настройками и скрытым входом @debokiy • Cloud */
   .topbar {
-    position: sticky;
-    top: 0;
-    z-index: 50;
-    background: rgba(11, 12, 16, 0.92);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(7, 10, 20, 0.88);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
     border-bottom: 1px solid var(--border);
-    padding-top: calc(env(safe-area-inset-top, 16px) + 10px);
-    padding-bottom: 10px;
-    padding-left: 14px;
-    padding-right: 14px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
+    padding: calc(env(safe-area-inset-top, 12px) + 8px) 14px 8px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
   }
-  @media (min-width: 1024px) {
-    .topbar { padding: 12px 24px; height: 62px; }
-  }
+  @media (min-width: 1024px) { .topbar { padding: 10px 24px; height: 64px; } }
 
   .brand-area { display: flex; align-items: center; gap: 9px; min-width: 0; }
   .brand-logo {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    background: var(--surface-2);
-    border: 1px solid var(--border-strong);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
+    width: 36px; height: 36px; border-radius: 11px;
+    background: linear-gradient(135deg, rgba(34,211,238,0.18), rgba(168,85,247,0.22));
+    border: 1px solid rgba(34, 211, 238, 0.45);
+    box-shadow: var(--glow-cyan);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
   }
   .brand-title { font-weight: 900; font-size: 18px; letter-spacing: -0.4px; line-height: 1.1; }
-  .brand-sub { font-size: 10px; color: var(--text-dim); display: block; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px; }
+  .brand-sub { font-size: 10px; color: var(--text-dim); display: block; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 130px; }
 
-  .topbar-search { display: none; flex: 1; max-width: 460px; position: relative; }
-  @media (min-width: 1024px) {
-    .topbar-search { display: block; }
+  .sync-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--surface-2); border: 1px solid var(--border);
+    padding: 5px 10px; border-radius: 999px; font-size: 11px; color: var(--text-dim);
   }
+  .sync-led { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 9px var(--green); flex-shrink: 0; }
+  .sync-pill.busy .sync-led { background: var(--cyan); box-shadow: 0 0 11px var(--cyan); animation: pulse 0.9s infinite; }
+  .sync-pill.err .sync-led { background: var(--red); box-shadow: 0 0 10px var(--red); }
+
+  .topbar-search { display: none; flex: 1; max-width: 360px; position: relative; }
+  @media (min-width: 1180px) { .topbar-search { display: block; } }
 
   .search-input-box {
-    width: 100%;
-    background: var(--surface-1);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 8px 32px 8px 33px;
-    color: var(--text);
-    font-size: 12.5px;
-    outline: none;
+    width: 100%; background: var(--surface-1); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px 32px 8px 33px; color: var(--text); font-size: 12.5px; outline: none;
   }
-  .search-input-box:focus { border-color: rgba(255, 214, 0, 0.5); background: var(--surface-2); }
+  .search-input-box:focus { border-color: var(--cyan); background: var(--surface-2); box-shadow: 0 0 0 3px rgba(34,211,238,0.12); }
   .s-ico { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--text-dim); font-size: 12px; pointer-events: none; }
   .s-clr { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); background: var(--surface-3); border: none; color: #fff; width: 18px; height: 18px; border-radius: 50%; font-size: 10px; cursor: pointer; display: none; }
 
   .topbar-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-  .desktop-clock { display: none; font-size: 11.5px; color: var(--text-dim); background: var(--surface-1); border: 1px solid var(--border); padding: 7px 11px; border-radius: 9px; }
-  @media (min-width: 1024px) { .desktop-clock { display: block; } }
+
+  .icon-action-btn {
+    border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text);
+    height: 32px; padding: 0 10px; border-radius: 10px; font-size: 12px; font-weight: 800;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    transition: all 0.18s ease;
+  }
+  .icon-action-btn:hover { border-color: var(--cyan); color: var(--cyan); box-shadow: var(--glow-cyan); }
+  .icon-action-btn.spin-active { border-color: var(--cyan); color: var(--cyan); }
+
+  .cloud-secret-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11.5px; font-weight: 800; color: #fff;
+    background: linear-gradient(135deg, rgba(168,85,247,0.16), rgba(34,211,238,0.12));
+    border: 1px solid rgba(168, 85, 247, 0.36);
+    padding: 6px 11px; border-radius: 999px; cursor: pointer; user-select: none;
+    transition: all 0.18s ease;
+  }
+  .cloud-secret-pill:hover { border-color: var(--cyan); box-shadow: var(--glow-purple); }
+  @media (max-width: 720px) { .cloud-secret-pill .cloud-suffix, .sync-pill .sync-text-full { display: none; } }
 
   .wallet-pill {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    background: var(--surface-2);
-    border: 1px solid var(--border-strong);
-    padding: 6px 11px;
-    border-radius: 999px;
-    cursor: pointer;
+    display: flex; align-items: center; gap: 5px;
+    background: var(--surface-2); border: 1px solid var(--border-strong);
+    padding: 6px 11px; border-radius: 999px; cursor: pointer;
   }
-  .wallet-pill.fb-pill {
-    background: var(--yellow-soft);
-    border-color: rgba(255, 214, 0, 0.35);
-  }
-  .wallet-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+  .wallet-pill.fb-pill { background: var(--purple-soft); border-color: rgba(168, 85, 247, 0.38); }
+  .wallet-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
   .wallet-val { font-weight: 800; font-size: 13px; color: #fff; }
   .wallet-curr { font-size: 10px; font-weight: 800; color: var(--green); }
-  .fb-pill .wallet-curr { color: var(--yellow); }
+  .fb-pill .wallet-curr { color: #d8b4fe; }
 
-  .workspace {
-    max-width: 580px;
-    margin: 0 auto;
-    padding: 12px 12px calc(144px + var(--nav-safe-bottom));
-  }
+  .workspace { max-width: 580px; margin: 0 auto; padding: 12px 12px calc(144px + var(--nav-safe-bottom)); }
   .left-sidebar { display: none; }
   @media (min-width: 1024px) {
     .workspace {
-      max-width: 1480px;
-      padding: 18px 24px 40px;
-      display: grid;
-      grid-template-columns: 230px minmax(0, 1fr) 340px;
-      gap: 18px;
-      align-items: start;
+      max-width: 1480px; padding: 18px 24px 40px;
+      display: grid; grid-template-columns: 235px minmax(0, 1fr) 340px;
+      gap: 18px; align-items: start;
     }
-    .left-sidebar {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
+    .left-sidebar { display: flex; flex-direction: column; gap: 12px; }
     .mobile-only { display: none !important; }
   }
 
-  .nav-card {
-    background: var(--surface-1);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 8px;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-  }
+  .nav-card { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; display: flex; flex-direction: column; gap: 3px; }
   .side-nav-btn {
-    border: none;
-    background: transparent;
-    color: var(--text-dim);
-    padding: 10px 12px;
-    border-radius: 10px;
-    font-size: 13px;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    cursor: pointer;
-    text-align: left;
+    border: 1px solid transparent; background: transparent; color: var(--text-dim);
+    padding: 10px 12px; border-radius: 10px; font-size: 13px; font-weight: 700;
+    display: flex; align-items: center; justify-content: space-between; cursor: pointer; text-align: left;
+    transition: all 0.18s ease;
   }
   .side-nav-btn:hover { background: var(--surface-2); color: #fff; }
-  .side-nav-btn.active { background: var(--yellow-soft); color: var(--yellow); }
+  .side-nav-btn.active {
+    background: linear-gradient(90deg, rgba(34,211,238,0.16), rgba(168,85,247,0.12));
+    border-color: rgba(34, 211, 238, 0.36);
+    color: var(--cyan); box-shadow: var(--glow-cyan);
+  }
   .side-nav-left { display: flex; align-items: center; gap: 9px; }
   .nav-pill-count { font-size: 10.5px; font-weight: 800; padding: 1px 7px; border-radius: 99px; background: rgba(255,255,255,0.08); color: var(--text); }
-  .side-nav-btn.active .nav-pill-count { background: var(--yellow); color: #0b0c10; }
+  .side-nav-btn.active .nav-pill-count { background: var(--cyan); color: #060811; }
 
   .sidebar-section-title { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-dim); padding: 4px 10px; }
   .sport-side-btn { border: none; background: transparent; color: var(--text-dim); padding: 8px 11px; border-radius: 9px; font-size: 12.5px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
   .sport-side-btn:hover { background: var(--surface-2); color: #fff; }
-  .sport-side-btn.active { background: var(--surface-3); color: var(--yellow); font-weight: 800; }
+  .sport-side-btn.active { background: var(--purple-soft); color: #e9d5ff; font-weight: 800; }
 
-  .mode-switch-3 {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1.15fr;
-    background: var(--surface-1);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 4px;
-    margin-bottom: 10px;
-    gap: 4px;
-  }
-  .mode-switch {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    background: var(--surface-1);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 4px;
-    margin-bottom: 10px;
-    gap: 4px;
-  }
+  .mode-switch-3 { display: grid; grid-template-columns: 1fr 1fr 1.15fr; background: var(--surface-1); border: 1px solid var(--border); border-radius: 13px; padding: 4px; margin-bottom: 10px; gap: 4px; }
+  .mode-switch { display: grid; grid-template-columns: 1fr 1fr; background: var(--surface-1); border: 1px solid var(--border); border-radius: 13px; padding: 4px; margin-bottom: 10px; gap: 4px; }
   .mode-btn {
-    border: none;
-    background: transparent;
-    color: var(--text-dim);
-    font-weight: 800;
-    font-size: 12.5px;
-    padding: 8px 8px;
-    border-radius: 8px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    white-space: nowrap;
+    border: 1px solid transparent; background: transparent; color: var(--text-dim);
+    font-weight: 800; font-size: 12.5px; padding: 8px 8px; border-radius: 9px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap;
   }
-  .mode-btn.active { background: var(--surface-3); color: var(--yellow); }
+  .mode-btn.active { background: var(--surface-3); border-color: rgba(34,211,238,0.34); color: var(--cyan); box-shadow: var(--glow-cyan); }
 
-  .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--red); animation: pulse 1.4s infinite; }
+  .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--red); box-shadow: 0 0 8px var(--red); animation: pulse 1.4s infinite; }
   @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.35; transform: scale(0.8); } }
 
   .line-create-bar {
-    width: 100%;
-    border: 1px solid rgba(255, 214, 0, 0.35);
-    background: linear-gradient(90deg, rgba(255, 214, 0, 0.14) 0%, rgba(255, 214, 0, 0.04) 100%);
-    border-radius: 12px;
-    padding: 10px 14px;
-    margin-bottom: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    color: #fff;
-    font-size: 13px;
-    font-weight: 800;
-    cursor: pointer;
+    width: 100%; border: 1px solid rgba(34, 211, 238, 0.38);
+    background: linear-gradient(90deg, rgba(34, 211, 238, 0.14) 0%, rgba(168, 85, 247, 0.1) 100%);
+    border-radius: 12px; padding: 10px 14px; margin-bottom: 10px;
+    display: flex; align-items: center; justify-content: space-between;
+    color: #fff; font-size: 13px; font-weight: 800; cursor: pointer;
+    box-shadow: var(--glow-cyan);
   }
 
   .admin-bk-bar {
-    background: var(--surface-1);
-    border: 1px solid rgba(255, 214, 0, 0.25);
-    border-radius: 12px;
-    padding: 10px 14px;
-    margin-bottom: 10px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
+    background: var(--surface-1); border: 1px solid rgba(168, 85, 247, 0.32);
+    border-radius: 12px; padding: 10px 14px; margin-bottom: 10px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
   }
-  .bk-check-label {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--text);
-    cursor: pointer;
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    padding: 4px 9px;
-    border-radius: 8px;
-  }
-  .bk-check-label input { accent-color: var(--yellow); cursor: pointer; }
+  .bk-check-label { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: var(--text); cursor: pointer; background: var(--surface-2); border: 1px solid var(--border); padding: 4px 9px; border-radius: 8px; }
+  .bk-check-label input { accent-color: var(--cyan); cursor: pointer; }
 
   .mobile-search-wrap { position: relative; margin-bottom: 10px; }
   .filter-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; scrollbar-width: none; }
   .filter-bar::-webkit-scrollbar { display: none; }
-  .filter-chip {
-    flex-shrink: 0;
-    border: 1px solid var(--border);
-    background: var(--surface-1);
-    color: var(--text-dim);
-    font-size: 12px;
-    font-weight: 700;
-    padding: 6px 12px;
-    border-radius: 999px;
-    cursor: pointer;
-  }
-  .filter-chip.active { background: var(--yellow); border-color: var(--yellow); color: #0b0c10; font-weight: 800; }
+  .filter-chip { flex-shrink: 0; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-dim); font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+  .filter-chip.active { background: var(--cyan); border-color: var(--cyan); color: #060811; font-weight: 800; box-shadow: var(--glow-cyan); }
 
-  .streak-grid {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 6px;
-    margin-bottom: 12px;
-  }
-  .streak-day-box {
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-radius: 11px;
-    padding: 9px 4px;
-    text-align: center;
-  }
-  .streak-day-box.done { background: var(--green-soft); border-color: rgba(0, 200, 117, 0.4); }
-  .streak-day-box.ready {
-    background: linear-gradient(180deg, rgba(255, 214, 0, 0.22) 0%, rgba(255, 214, 0, 0.06) 100%);
-    border-color: var(--yellow);
-    box-shadow: 0 0 18px rgba(255, 214, 0, 0.25);
-  }
+  .streak-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 12px; }
+  .streak-day-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 11px; padding: 9px 4px; text-align: center; }
+  .streak-day-box.done { background: var(--green-soft); border-color: rgba(16, 185, 129, 0.4); }
+  .streak-day-box.ready { background: linear-gradient(180deg, rgba(34, 211, 238, 0.22) 0%, rgba(34, 211, 238, 0.06) 100%); border-color: var(--cyan); box-shadow: var(--glow-cyan); }
   .streak-day-lbl { font-size: 10px; color: var(--text-dim); font-weight: 700; margin-bottom: 3px; }
   .streak-day-val { font-size: 13px; font-weight: 900; color: #fff; }
   .streak-day-box.done .streak-day-val { color: var(--green); }
-  .streak-day-box.ready .streak-day-val { color: var(--yellow); }
+  .streak-day-box.ready .streak-day-val { color: var(--cyan); }
 
   .wheel-casino-card {
-    background: radial-gradient(circle at 50% 25%, #241934 0%, #13151d 78%);
-    border: 1px solid rgba(255, 214, 0, 0.35);
-    border-radius: 18px;
-    padding: 18px 14px;
-    margin-bottom: 12px;
-    text-align: center;
-    position: relative;
-    overflow: hidden;
+    background: radial-gradient(circle at 50% 25%, #1d1538 0%, #0d1221 78%);
+    border: 1px solid rgba(168, 85, 247, 0.4);
+    border-radius: 18px; padding: 18px 14px; margin-bottom: 12px; text-align: center; position: relative; overflow: hidden;
+    box-shadow: var(--glow-purple);
   }
-  .wheel-stage {
-    position: relative;
-    width: 268px;
-    height: 268px;
-    margin: 12px auto 16px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .wheel-outer-rim {
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    background: conic-gradient(from 0deg, #ffd600, #ff4757, #8b5cf6, #00c875, #ffd600);
-    padding: 8px;
-    box-shadow: 0 0 36px rgba(255, 214, 0, 0.22), inset 0 0 14px rgba(0, 0, 0, 0.8);
-  }
-  .wheel-outer-rim.spinning-glow {
-    box-shadow: 0 0 52px rgba(255, 214, 0, 0.55), 0 0 24px rgba(255, 71, 87, 0.45);
-  }
-  .wheel-inner-bed {
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    background: #0d0f15;
-    position: relative;
-    overflow: hidden;
-  }
-  #fortuneWheelCanvas {
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    display: block;
-    will-change: transform;
-  }
-  .wheel-pointer {
-    position: absolute;
-    top: -11px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 0;
-    height: 0;
-    border-left: 14px solid transparent;
-    border-right: 14px solid transparent;
-    border-top: 26px solid #ffd600;
-    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.85));
-    z-index: 15;
-  }
-  .wheel-hub {
-    position: absolute;
-    width: 56px;
-    height: 56px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 35%, #2b3042, #11131a);
-    border: 3px solid #ffd600;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.85);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 20px;
-    z-index: 12;
-    pointer-events: none;
-  }
-  .wheel-odds-strip {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 6px;
-    margin-bottom: 12px;
-  }
-  .w-chance-pill {
-    background: rgba(0, 0, 0, 0.35);
-    border: 1px solid var(--border);
-    border-radius: 9px;
-    padding: 6px 4px;
-    font-size: 11px;
-  }
-  .w-chance-pill.jackpot {
-    border-color: rgba(255, 214, 0, 0.45);
-    background: rgba(255, 214, 0, 0.1);
-  }
+  .wheel-stage { position: relative; width: 268px; height: 268px; margin: 12px auto 16px; display: flex; align-items: center; justify-content: center; }
+  .wheel-outer-rim { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, #22d3ee, #f43f5e, #a855f7, #10b981, #22d3ee); padding: 8px; box-shadow: 0 0 36px rgba(34, 211, 238, 0.25), inset 0 0 14px rgba(0, 0, 0, 0.8); }
+  .wheel-outer-rim.spinning-glow { box-shadow: 0 0 52px rgba(34, 211, 238, 0.6), 0 0 24px rgba(168, 85, 247, 0.5); }
+  .wheel-inner-bed { width: 100%; height: 100%; border-radius: 50%; background: #090d18; position: relative; overflow: hidden; }
+  #fortuneWheelCanvas { width: 100%; height: 100%; border-radius: 50%; display: block; will-change: transform; }
+  .wheel-pointer { position: absolute; top: -11px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 26px solid var(--cyan); filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.85)); z-index: 15; }
+  .wheel-hub { position: absolute; width: 56px; height: 56px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #232d4b, #0d1221); border: 3px solid var(--cyan); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.85); display: flex; align-items: center; justify-content: center; font-size: 20px; z-index: 12; pointer-events: none; }
+  .wheel-odds-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px; }
+  .w-chance-pill { background: rgba(0, 0, 0, 0.35); border: 1px solid var(--border); border-radius: 9px; padding: 6px 4px; font-size: 11px; }
+  .w-chance-pill.jackpot { border-color: rgba(255, 214, 0, 0.45); background: rgba(255, 214, 0, 0.1); }
 
-  .nardy-stage {
-    background: radial-gradient(circle at 50% 35%, #1b2e2d 0%, #111618 75%);
-    border: 1px solid rgba(45, 212, 191, 0.25);
-    border-radius: var(--radius);
-    padding: 15px 14px;
-    margin-bottom: 10px;
-  }
-  .nardy-board-decor {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 24px;
-    min-height: 108px;
-    background: rgba(0,0,0,0.35);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 14px;
-  }
-  .dice-box {
-    width: 64px;
-    height: 64px;
-    border-radius: 15px;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    grid-template-rows: repeat(3, 1fr);
-    padding: 9px;
-    gap: 4px;
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.65);
-  }
-  .dice-box.red-die { background: linear-gradient(145deg, #ff4757, #c0392b); border: 1.5px solid #ff8a93; }
+  .nardy-stage { background: radial-gradient(circle at 50% 35%, #132c33 0%, #0b101d 75%); border: 1px solid rgba(34, 211, 238, 0.28); border-radius: var(--radius); padding: 15px 14px; margin-bottom: 10px; }
+  .nardy-board-decor { display: flex; align-items: center; justify-content: center; gap: 24px; min-height: 108px; background: rgba(0,0,0,0.35); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+  .dice-box { width: 64px; height: 64px; border-radius: 15px; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); padding: 9px; gap: 4px; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.65); }
+  .dice-box.red-die { background: linear-gradient(145deg, #f43f5e, #be123c); border: 1.5px solid #fda4af; }
   .dice-box.yellow-die { background: linear-gradient(145deg, #ffd600, #d97706); border: 1.5px solid #fef08a; }
   .dice-box.rolling { animation: diceTumble 0.72s cubic-bezier(0.25, 0.9, 0.35, 1.15); }
-  @keyframes diceTumble {
-    0% { transform: translateY(0) rotate(0deg) scale(1); }
-    25% { transform: translateY(-24px) rotate(140deg) scale(1.12); }
-    50% { transform: translateY(5px) rotate(260deg) scale(0.92); }
-    75% { transform: translateY(-10px) rotate(330deg) scale(1.05); }
-    100% { transform: translateY(0) rotate(360deg) scale(1); }
-  }
+  @keyframes diceTumble { 0% { transform: translateY(0) rotate(0deg) scale(1); } 25% { transform: translateY(-24px) rotate(140deg) scale(1.12); } 50% { transform: translateY(5px) rotate(260deg) scale(0.92); } 75% { transform: translateY(-10px) rotate(330deg) scale(1.05); } 100% { transform: translateY(0) rotate(360deg) scale(1); } }
   .pip { width: 100%; height: 100%; border-radius: 50%; background: transparent; }
   .pip.on { background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); }
 
@@ -688,63 +358,49 @@
   .nardy-exact-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin-top: 8px; }
   .n-odd-btn { background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; padding: 9px 8px; color: var(--text); font-size: 12.5px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
   .n-odd-btn.center-face { justify-content: center; padding: 10px 4px; font-size: 14px; }
-  .n-odd-btn.selected { background: var(--yellow); border-color: var(--yellow); color: #0b0c10; }
+  .n-odd-btn.selected { background: var(--cyan); border-color: var(--cyan); color: #060811; box-shadow: var(--glow-cyan); }
   .n-odd-btn .n-x { color: var(--text-dim); font-weight: 800; }
-  .n-odd-btn.selected .n-x { color: #0b0c10; }
+  .n-odd-btn.selected .n-x { color: #060811; }
   .nardy-total-row { display: grid; grid-template-columns: 1fr 48px 1fr; align-items: center; gap: 6px; margin-bottom: 6px; }
   .nardy-total-line { text-align: center; font-size: 12.5px; font-weight: 800; color: var(--text-dim); }
   .nardy-controls-bar { background: var(--surface-1); border: 1px solid var(--border-strong); border-radius: 14px; padding: 12px; margin-top: 10px; }
   .nardy-action-row { display: grid; grid-template-columns: 40px 40px 1fr 40px 44px; gap: 6px; margin-bottom: 8px; }
   .nardy-chips-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
   .chip-btn { border: 1px solid var(--border); background: var(--surface-2); color: #fff; border-radius: 8px; padding: 8px 4px; font-size: 12px; font-weight: 800; cursor: pointer; }
-  .chip-btn.active { background: var(--yellow); color: #0b0c10; border-color: var(--yellow); }
+  .chip-btn.active { background: var(--cyan); color: #060811; border-color: var(--cyan); }
 
-  .tourney-group {
-    background: var(--surface-1);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    margin-bottom: 10px;
-    overflow: hidden;
-  }
-  .tourney-header {
-    padding: 11px 13px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-    cursor: pointer;
-    background: rgba(255, 255, 255, 0.015);
-    user-select: none;
-  }
+  .tourney-group { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 10px; overflow: hidden; }
+  .tourney-header { padding: 11px 13px; display: flex; align-items: center; justify-content: space-between; gap: 6px; cursor: pointer; background: rgba(255, 255, 255, 0.015); user-select: none; }
   .tourney-left { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1; }
-  .sport-tag { font-size: 9.5px; font-weight: 900; text-transform: uppercase; padding: 2px 6px; border-radius: 5px; background: var(--yellow-soft); color: var(--yellow); flex-shrink: 0; }
+  .sport-tag { font-size: 9.5px; font-weight: 900; text-transform: uppercase; padding: 2px 6px; border-radius: 5px; background: var(--cyan-soft); color: var(--cyan); border: 1px solid rgba(34,211,238,0.3); flex-shrink: 0; }
   .tourney-name { font-size: 13px; font-weight: 800; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tourney-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-
   .chevron { font-size: 10px; color: var(--text-dim); transition: transform 0.2s ease; }
   .tourney-group.collapsed .chevron { transform: rotate(-90deg); }
   .tourney-group.collapsed .tourney-body { display: none; }
   .tourney-body { padding: 8px; display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--border); }
 
   .match-card {
-    background: var(--surface-2);
+    background: linear-gradient(145deg, rgba(20, 27, 48, 0.94), rgba(13, 18, 33, 0.96));
     border: 1px solid var(--border);
-    border-radius: 12px;
+    border-radius: 13px;
     padding: 11px 12px;
+    transition: all 0.18s ease;
   }
+  body[data-compact="1"] .match-card { padding: 8px 10px; border-radius: 10px; }
   @media (min-width: 1024px) {
     .match-card {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto minmax(270px, 360px);
+      grid-template-columns: minmax(0, 1fr) auto minmax(275px, 370px);
       align-items: center;
       gap: 14px;
       padding: 12px 14px;
     }
-    .match-card:hover { border-color: rgba(255, 214, 0, 0.28); }
+    .match-card:hover { border-color: rgba(34, 211, 238, 0.36); box-shadow: var(--glow-cyan); }
   }
   .match-card.live-card {
-    border-color: rgba(255, 71, 87, 0.45);
-    background: linear-gradient(180deg, rgba(255, 71, 87, 0.08) 0%, var(--surface-2) 100%);
+    border-color: rgba(244, 63, 94, 0.45);
+    background: linear-gradient(180deg, rgba(244, 63, 94, 0.08) 0%, var(--surface-2) 100%);
   }
 
   .match-head-wrap { min-width: 0; }
@@ -752,287 +408,135 @@
   @media (min-width: 1024px) { .match-top { justify-content: flex-start; margin-bottom: 4px; } }
   .match-meta { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
   .bo-badge { background: rgba(255,255,255,0.08); color: var(--text); font-weight: 800; font-size: 10px; padding: 1px 6px; border-radius: 5px; }
-  .src-badge { background: rgba(255,255,255,0.05); color: var(--text-dim); font-weight: 700; font-size: 9.5px; padding: 1px 5px; border-radius: 4px; border: 1px solid var(--border); }
+  .src-badge { background: rgba(168,85,247,0.12); color: #e9d5ff; font-weight: 700; font-size: 9.5px; padding: 1px 5px; border-radius: 4px; border: 1px solid rgba(168,85,247,0.3); }
   .live-badge-pill { background: var(--red); color: #fff; font-weight: 900; font-size: 9.5px; padding: 1px 6px; border-radius: 4px; }
 
   .match-title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
-  @media (min-width: 1024px) {
-    .match-title-row { margin-bottom: 4px; }
-    .match-title-row .extra-pill { display: none; }
-  }
+  @media (min-width: 1024px) { .match-title-row { margin-bottom: 4px; } .match-title-row .extra-pill { display: none; } }
   .desktop-extra-btn { display: none; }
   @media (min-width: 1024px) { .desktop-extra-btn { display: inline-flex; } }
-
   .match-title { font-size: 14px; font-weight: 800; color: #fff; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   .prob-strip-wrap { margin-bottom: 9px; }
   @media (min-width: 1024px) { .prob-strip-wrap { margin-bottom: 0; max-width: 240px; } }
   .prob-labels { display: flex; justify-content: space-between; font-size: 10px; font-weight: 700; color: var(--text-dim); margin-bottom: 3px; }
   .prob-track { height: 3px; width: 100%; background: rgba(255, 255, 255, 0.1); border-radius: 99px; overflow: hidden; display: flex; }
-  .prob-fill-p1 { height: 100%; background: var(--yellow); border-radius: 99px; }
+  .prob-fill-p1 { height: 100%; background: linear-gradient(90deg, var(--cyan), var(--purple)); border-radius: 99px; }
 
   .extra-pill {
-    flex-shrink: 0;
-    font-size: 11px;
-    font-weight: 800;
-    padding: 5px 10px;
-    border-radius: 8px;
-    background: var(--yellow-soft);
-    color: var(--yellow);
-    border: 1px solid rgba(255, 214, 0, 0.35);
-    cursor: pointer;
-    white-space: nowrap;
+    flex-shrink: 0; font-size: 11px; font-weight: 800; padding: 5px 10px; border-radius: 8px;
+    background: var(--cyan-soft); color: var(--cyan); border: 1px solid rgba(34, 211, 238, 0.38); cursor: pointer; white-space: nowrap;
   }
 
   .outcomes-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 6px; }
   .odd-btn {
-    background: var(--surface-3);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    border-radius: 9px;
-    padding: 9px 10px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 5px;
-    cursor: pointer;
-    color: var(--text);
-    user-select: none;
+    background: rgba(6, 9, 19, 0.76); border: 1px solid var(--border);
+    border-radius: 9px; padding: 9px 10px; display: flex; align-items: center; justify-content: space-between;
+    gap: 5px; cursor: pointer; color: var(--text); user-select: none; transition: all 0.15s ease;
   }
-  .odd-btn:hover:not(:disabled):not(.selected) { background: var(--surface-hover); border-color: rgba(255, 214, 0, 0.4); }
+  .odd-btn:hover:not(:disabled):not(.selected) { background: var(--surface-hover); border-color: var(--cyan); }
   .odd-btn:active:not(:disabled) { transform: scale(0.95); }
-  .odd-btn.selected { background: var(--yellow); border-color: var(--yellow); color: #0b0c10; }
+  .odd-btn.selected {
+    background: linear-gradient(135deg, var(--cyan), #38bdf8);
+    border-color: var(--cyan); color: #050811; box-shadow: var(--glow-cyan);
+  }
   .odd-btn:disabled { opacity: 0.45; cursor: not-allowed; }
   .odd-name { font-size: 11.5px; font-weight: 700; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .odd-btn.selected .odd-name { color: #0b0c10; font-weight: 800; }
+  .odd-btn.selected .odd-name { color: #050811; font-weight: 800; }
   .odd-val { font-size: 13.5px; font-weight: 900; color: #fff; flex-shrink: 0; }
-  .odd-btn.selected .odd-val { color: #0b0c10; }
+  .odd-btn.selected .odd-val { color: #050811; }
 
+  /* Индикатор реальных ставок и быстрые действия админа в карточке */
   .admin-settle-bar {
-    margin-top: 8px;
-    padding-top: 8px;
-    border-top: 1px dashed rgba(255, 214, 0, 0.3);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-    flex-wrap: wrap;
+    margin-top: 8px; padding: 8px 9px; border-radius: 10px;
+    background: rgba(168, 85, 247, 0.08);
+    border: 1px solid rgba(168, 85, 247, 0.34);
+    display: flex; flex-direction: column; gap: 6px;
   }
+  .real-bets-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px;
+  }
+  .real-bets-pill.hot { background: rgba(244, 63, 94, 0.16); border: 1px solid rgba(244, 63, 94, 0.45); color: #fecdd3; }
+  .real-bets-pill.safe { background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.35); color: #a7f3d0; }
 
-  .promo-admin-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 8px;
-    margin-bottom: 10px;
-  }
-  .promo-item-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 9px 11px;
-    font-size: 12.5px;
-    flex-wrap: wrap;
-  }
+  .promo-admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 10px; }
+  .promo-item-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; font-size: 12.5px; flex-wrap: wrap; }
 
-  .pagination-bar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-    justify-content: center;
-    margin-top: 12px;
-  }
-  .page-btn {
-    min-width: 30px;
-    height: 30px;
-    border-radius: 8px;
-    border: 1px solid var(--border-strong);
-    background: var(--surface-2);
-    color: var(--text);
-    font-size: 12px;
-    font-weight: 800;
-    cursor: pointer;
-  }
-  .page-btn.active {
-    background: var(--yellow);
-    color: #0b0c10;
-    border-color: var(--yellow);
-  }
+  .pagination-bar { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; margin-top: 12px; }
+  .page-btn { min-width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text); font-size: 12px; font-weight: 800; cursor: pointer; }
+  .page-btn.active { background: var(--cyan); color: #060811; border-color: var(--cyan); }
 
   .coupon-fab {
-    position: fixed;
-    bottom: calc(78px + var(--nav-safe-bottom));
-    left: 50%;
-    transform: translateX(-50%);
-    width: calc(100% - 24px);
-    max-width: 556px;
-    background: var(--yellow);
-    color: #0b0c10;
-    border: none;
-    border-radius: 14px;
-    padding: 12px 16px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-weight: 900;
-    font-size: 13px;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8);
-    cursor: pointer;
-    z-index: 95;
+    position: fixed; bottom: calc(78px + var(--nav-safe-bottom)); left: 50%; transform: translateX(-50%);
+    width: calc(100% - 24px); max-width: 556px;
+    background: linear-gradient(135deg, var(--cyan), #38bdf8); color: #060811;
+    border: none; border-radius: 14px; padding: 12px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    font-weight: 900; font-size: 13px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8), var(--glow-cyan); cursor: pointer; z-index: 95;
   }
   @media (min-width: 1024px) { .coupon-fab { display: none !important; } }
 
   .coupon-wrapper { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.8); backdrop-filter: blur(6px); z-index: 110; display: none; align-items: flex-end; justify-content: center; }
   .coupon-wrapper.open { display: flex; }
 
-  .coupon-box {
-    width: 100%;
-    max-width: 580px;
-    max-height: 90vh;
-    background: var(--surface-1);
-    border-top: 1px solid var(--border-strong);
-    border-radius: 22px 22px 0 0;
-    padding: 14px 16px calc(18px + var(--nav-safe-bottom));
-    overflow-y: auto;
-    animation: slideUp 0.2s ease;
-  }
+  .coupon-box { width: 100%; max-width: 580px; max-height: 90vh; background: var(--surface-1); border-top: 1px solid var(--border-strong); border-radius: 22px 22px 0 0; padding: 14px 16px calc(18px + var(--nav-safe-bottom)); overflow-y: auto; animation: slideUp 0.2s ease; }
   @keyframes slideUp { from { transform: translateY(28px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 
   .coupon-empty-pc { display: none; }
   @media (min-width: 1024px) {
-    .coupon-wrapper {
-      position: sticky;
-      top: 78px;
-      inset: auto;
-      max-height: calc(100vh - 96px);
-      overflow-y: auto;
-      background: transparent;
-      backdrop-filter: none;
-      z-index: 20;
-      display: block !important;
-    }
+    .coupon-wrapper { position: sticky; top: 80px; inset: auto; max-height: calc(100vh - 96px); overflow-y: auto; background: transparent; backdrop-filter: none; z-index: 20; display: block !important; }
     .coupon-box { max-width: 100%; max-height: none; background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; animation: none; }
     .coupon-box .sheet-handle { display: none; }
     .coupon-empty-pc { display: block; text-align: center; padding: 34px 14px; color: var(--text-dim); font-size: 12.5px; border: 1px dashed var(--border-strong); border-radius: 12px; }
   }
 
   .bottom-nav {
-    position: fixed;
-    bottom: calc(8px + var(--nav-safe-bottom));
-    left: 12px;
-    right: 12px;
-    max-width: 556px;
-    margin: 0 auto;
-    height: 60px;
-    background: rgba(21, 24, 34, 0.96);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 20px;
-    padding: 5px;
-    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.85);
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 4px;
-    z-index: 50;
+    position: fixed; bottom: calc(8px + var(--nav-safe-bottom)); left: 12px; right: 12px; max-width: 556px; margin: 0 auto; height: 60px;
+    background: rgba(11, 16, 30, 0.96); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--border-strong); border-radius: 20px; padding: 5px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.85); display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; z-index: 50;
   }
-  .nav-item {
-    border: none;
-    background: transparent;
-    color: var(--text-dim);
-    border-radius: 15px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    font-size: 10.5px;
-    font-weight: 800;
-    cursor: pointer;
-    position: relative;
-  }
-  .nav-item.active {
-    color: var(--yellow);
-    background: var(--yellow-soft);
-    border: 1px solid rgba(255, 214, 0, 0.32);
-  }
+  .nav-item { border: 1px solid transparent; background: transparent; color: var(--text-dim); border-radius: 15px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 10.5px; font-weight: 800; cursor: pointer; position: relative; }
+  .nav-item.active { color: var(--cyan); background: var(--cyan-soft); border-color: rgba(34, 211, 238, 0.35); box-shadow: var(--glow-cyan); }
   .nav-icon { font-size: 17px; line-height: 1; }
-  .nav-badge { position: absolute; top: 4px; right: 18%; background: var(--yellow); color: #0b0c10; font-size: 9px; font-weight: 900; padding: 1px 5px; border-radius: 99px; }
+  .nav-badge { position: absolute; top: 4px; right: 18%; background: var(--cyan); color: #060811; font-size: 9px; font-weight: 900; padding: 1px 5px; border-radius: 99px; }
 
-  .sheet-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.8); backdrop-filter: blur(6px); z-index: 80; display: none; align-items: flex-end; justify-content: center; }
+  .sheet-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.82); backdrop-filter: blur(6px); z-index: 80; display: none; align-items: flex-end; justify-content: center; }
   .sheet-backdrop.open { display: flex; }
   #createSheetBackdrop { z-index: 105; }
-  #promoInfoSheetBackdrop, #playerShowcaseBackdrop { z-index: 130; }
+  #promoInfoSheetBackdrop, #playerShowcaseBackdrop, #settingsSheetBackdrop, #secretAdminBackdrop { z-index: 130; }
   #rulesSheetBackdrop { z-index: 9800; }
   #fullLeaderboardBackdrop { z-index: 120; }
 
-  .sheet {
-    width: 100%;
-    max-width: 580px;
-    max-height: 90vh;
-    background: var(--surface-1);
-    border-top: 1px solid var(--border-strong);
-    border-radius: 22px 22px 0 0;
-    padding: 14px 16px calc(20px + var(--nav-safe-bottom));
-    overflow-y: auto;
-    animation: slideUp 0.2s ease;
-  }
+  .sheet { width: 100%; max-width: 580px; max-height: 90vh; background: var(--surface-1); border-top: 1px solid var(--border-strong); border-radius: 22px 22px 0 0; padding: 14px 16px calc(20px + var(--nav-safe-bottom)); overflow-y: auto; animation: slideUp 0.2s ease; }
   .sheet.with-fab-pad { padding-bottom: calc(76px + var(--nav-safe-bottom)); }
   @media (min-width: 1024px) {
     .sheet-backdrop { align-items: center; padding: 24px; }
-    .sheet { max-width: 660px; border: 1px solid var(--border-strong); border-radius: 18px; padding: 20px 22px; box-shadow: 0 24px 70px rgba(0,0,0,0.85); }
+    .sheet { max-width: 660px; border: 1px solid var(--border-strong); border-radius: 18px; padding: 20px 22px; box-shadow: 0 24px 70px rgba(0,0,0,0.85), var(--glow-cyan); }
     .sheet.with-fab-pad { padding-bottom: 22px; }
     .sheet-handle { display: none; }
   }
   .sheet-handle { width: 36px; height: 4px; background: rgba(255,255,255,0.2); border-radius: 99px; margin: 0 auto 12px; }
 
-  .panel {
-    background: var(--surface-1);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 14px;
-    margin-bottom: 10px;
-  }
+  .panel { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 10px; }
   .panel-title { font-size: 14px; font-weight: 800; margin-bottom: 4px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .panel-sub { font-size: 12px; color: var(--text-dim); margin-bottom: 12px; }
   .field { margin-bottom: 10px; }
   .label { display: block; font-size: 11px; font-weight: 700; color: var(--text-dim); margin-bottom: 5px; }
 
-  .input, .select, .textarea {
-    width: 100%;
-    background: var(--surface-2);
-    border: 1px solid var(--border-strong);
-    color: var(--text);
-    border-radius: 10px;
-    padding: 10px 12px;
-    font-size: 13px;
-    font-family: inherit;
-    outline: none;
-  }
-  .input:focus, .select:focus, .textarea:focus { border-color: var(--yellow); }
+  .input, .select, .textarea { width: 100%; background: var(--surface-2); border: 1px solid var(--border-strong); color: var(--text); border-radius: 10px; padding: 10px 12px; font-size: 13px; font-family: inherit; outline: none; }
+  .input:focus, .select:focus, .textarea:focus { border-color: var(--cyan); }
   .textarea { min-height: 86px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; }
   .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
-  .btn {
-    border: none;
-    border-radius: 10px;
-    padding: 10px 14px;
-    font-size: 13px;
-    font-weight: 800;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-  }
+  .btn { border: none; border-radius: 10px; padding: 10px 14px; font-size: 13px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.16s ease; }
   .btn:disabled { opacity: 0.45; cursor: not-allowed; }
   .btn-primary { background: var(--green); color: #04160e; }
-  .btn-gold { background: var(--yellow); color: #0b0c10; }
+  .btn-gold { background: linear-gradient(135deg, var(--cyan), #38bdf8); color: #060811; box-shadow: var(--glow-cyan); }
   .btn-blue { background: var(--blue); color: #fff; }
   .btn-secondary { background: var(--surface-3); color: var(--text); border: 1px solid var(--border); }
-  .btn-danger { background: var(--red-soft); color: var(--red); border: 1px solid rgba(255, 71, 87, 0.3); }
+  .btn-danger { background: var(--red-soft); color: var(--red); border: 1px solid rgba(244, 63, 94, 0.35); }
   .btn-sm { padding: 6px 10px; font-size: 11px; border-radius: 8px; }
   .btn-full { width: 100%; }
 
@@ -1046,61 +550,29 @@
   .stat-label { font-size: 11px; color: var(--text-dim); }
   .stat-val { font-size: 17px; font-weight: 800; margin-top: 2px; }
 
-  .lb-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-radius: 11px;
-    padding: 10px 12px;
-    margin-bottom: 7px;
-    cursor: pointer;
-  }
-  .lb-row:hover { border-color: rgba(255, 214, 0, 0.32); }
-  .lb-row.me { border-color: rgba(255, 214, 0, 0.45); background: rgba(255, 214, 0, 0.06); }
-  .lb-rank {
-    width: 26px;
-    height: 26px;
-    border-radius: 8px;
-    background: var(--surface-3);
-    font-size: 12px;
-    font-weight: 900;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
+  .lb-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 11px; padding: 10px 12px; margin-bottom: 7px; cursor: pointer; }
+  .lb-row:hover { border-color: rgba(34, 211, 238, 0.36); }
+  .lb-row.me { border-color: rgba(34, 211, 238, 0.45); background: rgba(34, 211, 238, 0.06); }
+  .lb-rank { width: 26px; height: 26px; border-radius: 8px; background: var(--surface-3); font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
   .lb-rank.top1 { background: var(--yellow); color: #0b0c10; }
   .lb-rank.top2 { background: #cbd5e1; color: #0b0c10; }
   .lb-rank.top3 { background: #d97706; color: #fff; }
 
-  .fb-badge { background: var(--yellow-soft); color: var(--yellow); border: 1px solid rgba(255, 214, 0, 0.35); font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 5px; }
+  .fb-badge { background: var(--cyan-soft); color: var(--cyan); border: 1px solid rgba(34, 211, 238, 0.35); font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 5px; }
   .sheet-mkt-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 11px; margin-top: 8px; overflow: hidden; }
   .sheet-mkt-head { padding: 10px 12px; font-size: 12.5px; font-weight: 800; color: var(--text); display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
   .sheet-mkt-body { padding: 8px 10px 10px; border-top: 1px solid var(--border); }
 
+  .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .setting-row:last-child { border-bottom: none; }
+
   .build-footer { text-align: center; font-size: 11px; color: var(--text-dim); padding: 10px 0 4px; opacity: 0.72; }
 
   .toast {
-    position: fixed;
-    top: calc(env(safe-area-inset-top, 16px) + 68px);
-    left: 50%;
-    transform: translateX(-50%) translateY(-10px);
-    background: var(--surface-3);
-    border: 1px solid rgba(255, 214, 0, 0.5);
-    color: #fff;
-    padding: 9px 15px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 700;
-    z-index: 9999;
-    opacity: 0;
-    pointer-events: none;
-    transition: all 0.2s ease;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.75);
-    white-space: nowrap;
+    position: fixed; top: calc(env(safe-area-inset-top, 16px) + 68px); left: 50%; transform: translateX(-50%) translateY(-10px);
+    background: var(--surface-3); border: 1px solid rgba(34, 211, 238, 0.5); color: #fff;
+    padding: 9px 15px; border-radius: 999px; font-size: 12px; font-weight: 700; z-index: 9999;
+    opacity: 0; pointer-events: none; transition: all 0.2s ease; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.75), var(--glow-cyan); white-space: nowrap;
   }
   @media (min-width: 1024px) {
     .toast { top: auto; bottom: 24px; transform: translateX(-50%) translateY(10px); }
@@ -1110,15 +582,16 @@
   .hidden { display: none !important; }
 </style>
 </head>
-<body>
+<body data-neon="normal" data-compact="0" data-motion="1">
 
+<!-- Вход / Регистрация -->
 <div id="authGate" class="auth-gate">
   <div class="auth-card">
     <div class="auth-logo-wrap">
       <div class="auth-emblem">
         <svg width="26" height="26" viewBox="0 0 100 100" fill="none">
-          <path d="M50 86C50 86 14 63 14 36C14 23 24 14 36 14C43 14 48 18 50 22C52 18 57 14 64 14C76 14 86 23 86 36C86 63 50 86 50 86Z" stroke="#ef4444" stroke-width="8" fill="rgba(239,68,68,0.2)"/>
-          <path d="M18 58L66 28L55 44L84 36L36 68L47 51L18 58Z" fill="#ffd600"/>
+          <path d="M50 86C50 86 14 63 14 36C14 23 24 14 36 14C43 14 48 18 50 22C52 18 57 14 64 14C76 14 86 23 86 36C86 63 50 86 50 86Z" stroke="#f43f5e" stroke-width="8" fill="rgba(244,63,94,0.2)"/>
+          <path d="M18 58L66 28L55 44L84 36L36 68L47 51L18 58Z" fill="#22d3ee"/>
         </svg>
       </div>
       <div style="font-size:26px;font-weight:900;letter-spacing:-0.6px;">
@@ -1126,7 +599,7 @@
       </div>
     </div>
     <div style="text-align:center;font-size:12px;color:var(--text-dim);margin-bottom:14px;">
-      Облачный профиль • Баланс и ставки защищены сервером
+      Неоновый облачный симулятор • Баланс и ставки защищены сервером
     </div>
 
     <div class="mode-switch" style="margin-bottom:14px;">
@@ -1134,7 +607,7 @@
       <button type="button" class="mode-btn" id="authTabSignup" onclick="setAuthMode('signup')">Регистрация</button>
     </div>
 
-    <div id="refBannerBox" class="hidden" style="background:var(--green-soft);border:1px solid rgba(0,200,117,0.35);border-radius:10px;padding:8px 11px;font-size:11.5px;color:var(--green);margin-bottom:10px;">
+    <div id="refBannerBox" class="hidden" style="background:var(--green-soft);border:1px solid rgba(16,185,129,0.35);border-radius:10px;padding:8px 11px;font-size:11.5px;color:var(--green);margin-bottom:10px;">
       🎁 Приглашение от <strong id="refBannerNick">@friend</strong> • Бонус +300 BC после регистрации
     </div>
 
@@ -1165,58 +638,43 @@
     </label>
 
     <button id="authSubmitBtn" class="btn btn-gold btn-full" onclick="submitCloudAuth()">Войти в аккаунт</button>
-
     <div id="authErrorMsg" style="font-size:11.5px;color:var(--red);text-align:center;margin-top:8px;min-height:16px;"></div>
   </div>
 </div>
 
+<!-- Принятие правил -->
 <div id="rulesGate" class="auth-gate hidden">
   <div class="auth-card" style="max-width:440px;">
     <div style="text-align:center;margin-bottom:10px;">
       <div style="font-size:28px;margin-bottom:4px;">📜</div>
       <div style="font-size:18px;font-weight:900;color:#fff;">Принятие правил BetLove</div>
-      <div style="font-size:12px;color:var(--text-dim);margin-top:3px;">
-        Для продолжения игры необходимо ознакомиться и согласиться с правилами платформы.
-      </div>
+      <div style="font-size:12px;color:var(--text-dim);margin-top:3px;">Для продолжения игры необходимо ознакомиться и согласиться с правилами.</div>
     </div>
-
-    <button type="button" class="btn-blue-rules" onclick="openRulesModal(false)">
-      📖 Открыть полный текст правил
-    </button>
-
+    <button type="button" class="btn-blue-rules" onclick="openRulesModal(false)">📖 Открыть полный текст правил</button>
     <label class="rules-check-row">
       <input type="checkbox" id="gateRulesCheckbox">
-      <span>
-        Я принимаю правила BetLove, обязуюсь не создавать твинк-аккаунты, не использовать баги и сообщать об ошибках в Telegram <strong>@debokiyy</strong>.
-      </span>
+      <span>Я принимаю правила BetLove, обязуюсь не создавать твинк-аккаунты и сообщать об ошибках в Telegram <strong>@debokiyy</strong>.</span>
     </label>
-
     <button class="btn btn-primary btn-full" style="margin-bottom:8px;" onclick="confirmExistingUserRules()">✅ Принять и продолжить</button>
     <button class="btn btn-danger btn-sm btn-full" onclick="logoutCloudUser()">Не принимаю • Выйти из аккаунта</button>
   </div>
 </div>
 
+<!-- Бан -->
 <div id="bannedGate" class="auth-gate hidden">
-  <div class="auth-card" style="border-color:rgba(255,71,87,0.5);text-align:center;">
+  <div class="auth-card" style="border-color:rgba(244,63,94,0.5);text-align:center;">
     <div style="font-size:40px;margin-bottom:8px;">🚫</div>
     <div style="font-size:20px;font-weight:900;color:var(--red);margin-bottom:6px;">Аккаунт заблокирован</div>
-    <div style="font-size:12.5px;color:var(--text-dim);margin-bottom:12px;">
-      Доступ к платформе BetLove ограничен администрацией за нарушение правил.
-    </div>
-    <div style="background:var(--surface-2);border:1px solid rgba(255,71,87,0.35);border-radius:12px;padding:12px;margin-bottom:12px;">
+    <div style="background:var(--surface-2);border:1px solid rgba(244,63,94,0.35);border-radius:12px;padding:12px;margin-bottom:12px;">
       <div style="font-size:11px;color:var(--text-dim);margin-bottom:3px;">Причина блокировки:</div>
       <div style="font-size:13.5px;font-weight:800;color:#fff;" id="banReasonDisplay">Нарушение правил проекта</div>
     </div>
-    <div style="background:var(--surface-2);border:1px solid var(--border-strong);border-radius:12px;padding:11px;margin-bottom:14px;font-size:12px;color:var(--text-dim);line-height:1.45;">
-      Осознал вину и хочешь запросить помилование? Напиши в Telegram <strong style="color:var(--yellow);">@debokiyy</strong>, укажи свой никнейм и честно опиши ситуацию — администрация может рассмотреть разбан.
-    </div>
-    <a class="btn btn-blue btn-full" style="text-decoration:none;margin-bottom:8px;" href="https://t.me/debokiyy" target="_blank" rel="noopener">
-      ✉️ Написать @debokiyy для апелляции
-    </a>
+    <a class="btn btn-blue btn-full" style="text-decoration:none;margin-bottom:8px;" href="https://t.me/debokiyy" target="_blank" rel="noopener">✉️ Написать @debokiyy для апелляции</a>
     <button class="btn btn-secondary btn-full" onclick="logoutCloudUser()">Выйти из аккаунта</button>
   </div>
 </div>
 
+<!-- Попап ставки -->
 <div id="betAnimOverlay" class="bet-anim-overlay" onclick="this.classList.remove('active')">
   <div class="bet-ticket-pop">
     <div class="ticket-check-ring">✓</div>
@@ -1225,22 +683,29 @@
     <div style="font-size:12px;color:var(--text-dim);margin-bottom:12px;" id="animBetStake">Ставка: 100.00 BC</div>
     <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:11px;padding:10px;">
       <div style="font-size:10.5px;color:var(--text-dim);" id="animBetWinSub">Возможный выигрыш</div>
-      <div style="font-size:19px;font-weight:900;color:var(--yellow);" class="num" id="animBetWin">185.00 BC</div>
+      <div style="font-size:19px;font-weight:900;color:var(--cyan);" class="num" id="animBetWin">185.00 BC</div>
     </div>
   </div>
 </div>
 
+<!-- Верхняя шапка -->
 <header class="topbar">
   <div class="brand-area">
     <div class="brand-logo">
       <svg width="20" height="20" viewBox="0 0 100 100" fill="none">
-        <path d="M50 86C50 86 14 63 14 36C14 23 24 14 36 14C43 14 48 18 50 22C52 18 57 14 64 14C76 14 86 23 86 36C86 63 50 86 50 86Z" stroke="#ef4444" stroke-width="9" fill="rgba(239,68,68,0.2)"/>
-        <path d="M18 58L66 28L55 44L84 36L36 68L47 51L18 58Z" fill="#ffd600"/>
+        <path d="M50 86C50 86 14 63 14 36C14 23 24 14 36 14C43 14 48 18 50 22C52 18 57 14 64 14C76 14 86 23 86 36C86 63 50 86 50 86Z" stroke="#f43f5e" stroke-width="9" fill="rgba(244,63,94,0.2)"/>
+        <path d="M18 58L66 28L55 44L84 36L36 68L47 51L18 58Z" fill="#22d3ee"/>
       </svg>
     </div>
     <div>
       <div class="brand-title"><span class="w-bet">Bet</span><span class="w-love">Love</span></div>
       <span class="brand-sub" id="headerUserLabel">@player</span>
+    </div>
+
+    <!-- Статус-индикатор синк-воркера -->
+    <div id="syncStatusPill" class="sync-pill" title="Состояние синхронизации линии и расчётов">
+      <span class="sync-led"></span>
+      <span class="sync-text-full num" id="syncStatusText">Синк: ожидание</span>
     </div>
   </div>
 
@@ -1251,12 +716,24 @@
   </div>
 
   <div class="topbar-right">
-    <div class="desktop-clock num" id="pcClockDisplay">Cloud Sync</div>
+    <!-- Кнопка ручного запуска синхронизации -->
+    <button id="manualSyncBtn" class="icon-action-btn" onclick="triggerManualSync()" title="Принудительно синхронизировать линию и расчёты">
+      <span>↻</span><span class="mobile-hide-lbl" style="font-size:11px;">Синк</span>
+    </button>
+
+    <!-- Настройки интерфейса -->
+    <button class="icon-action-btn" onclick="openSettingsSheet()" title="Настройки оформления и интерфейса">⚙</button>
+
+    <!-- Скрытый вход в админку: 10 кликов по @debokiy • Cloud -->
+    <div class="cloud-secret-pill" id="pcClockDisplay" onclick="onCloudPillClick()">
+      <span id="cloudPillName">@debokiy</span><span class="cloud-suffix"> • Cloud</span>
+    </div>
+
     <div class="wallet-pill fb-pill" onclick="switchTab('farm')" title="Бонусы, колесо и фрибеты">
       <span class="wallet-val num" id="headerFreebets">0</span>
       <span class="wallet-curr">ФР</span>
     </div>
-    <div class="wallet-pill" onclick="syncAllCloudData(true)" title="Обновить баланс с сервера">
+    <div class="wallet-pill" onclick="triggerManualSync()" title="Баланс в облаке">
       <span class="wallet-dot"></span>
       <span class="wallet-val num" id="headerBalance">1000.000</span>
       <span class="wallet-curr">BC</span>
@@ -1275,7 +752,7 @@
         <span class="nav-pill-count num" id="sideEventsCount">0</span>
       </button>
       <button class="side-nav-btn" data-tab="bets" onclick="switchTab('bets')">
-        <span class="side-nav-left"><span>🎫</span><span>Мои ставки</span></span>
+        <span class="side-nav-left"><span>🎫</span><span>Ставки</span></span>
         <span class="nav-pill-count num" id="sideBetsBadge">0</span>
       </button>
       <button class="side-nav-btn" data-tab="farm" onclick="switchTab('farm')">
@@ -1319,12 +796,12 @@
       <div id="lineLiveWrapper">
         <button id="adminCreateBar" class="line-create-bar hidden" onclick="openCreateModal()">
           <span>👑 Админ: добавить матч или загрузить JSON</span>
-          <span style="color:var(--yellow);font-size:12px;">Опубликовать →</span>
+          <span style="color:var(--cyan);font-size:12px;">Опубликовать →</span>
         </button>
 
         <div id="adminBookmakerBar" class="admin-bk-bar hidden">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span style="font-size:11.5px;font-weight:800;color:var(--yellow);">📡 БК (мой вид):</span>
+            <span style="font-size:11.5px;font-weight:800;color:var(--cyan);">📡 БК (мой вид):</span>
             <select id="adminSourceViewFilter" class="select" onchange="setAdminSourceView(this.value)" style="width:auto;padding:6px 10px;font-size:12px;">
               <option value="all">Все источники</option>
               <option value="polymarket">Только Polymarket (Киберспорт)</option>
@@ -1425,7 +902,7 @@
         <div class="nardy-controls-bar">
           <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--text-dim);margin-bottom:8px;">
             <span>Выбрано исходов: <strong class="num" style="color:#fff;" id="nardySelCount">0</strong></span>
-            <span>Общая ставка: <strong class="num" style="color:var(--yellow);" id="nardyTotalStakeDisplay">0 BC</strong></span>
+            <span>Общая ставка: <strong class="num" style="color:var(--cyan);" id="nardyTotalStakeDisplay">0 BC</strong></span>
           </div>
 
           <div class="nardy-action-row">
@@ -1450,29 +927,32 @@
             <span>🕒 Результаты игр за 24 часа (с исходным кэфом)</span>
             <span class="fb-badge">24H</span>
           </div>
-          <div class="panel-sub">Завершённые ставки и броски за последние сутки с указанием исходного коэффициента.</div>
           <div id="results24hContainer" style="display:flex;flex-direction:column;gap:7px;"></div>
         </div>
       </div>
     </div>
 
+    <!-- Вкладка Ставки + Другие игроки и запросы админки (только для админа) -->
     <div id="tab-bets" class="hidden">
-      <div class="mode-switch">
+      <div class="mode-switch" id="betsModeBar">
         <button class="mode-btn active" id="betsSubActive" onclick="setBetsSub('active')">
           ⏳ Активные <span class="nav-pill-count num" id="countActiveBets">0</span>
         </button>
         <button class="mode-btn" id="betsSubHistory" onclick="setBetsSub('history')">
           📜 История <span class="nav-pill-count num" id="countHistoryBets">0</span>
         </button>
+        <button class="mode-btn hidden" id="betsSubOthers" onclick="setBetsSub('others')">
+          👥 Другие игроки <span class="nav-pill-count num" id="countOtherBets">0</span>
+        </button>
       </div>
       <div id="betsListContainer"></div>
     </div>
 
     <div id="tab-farm" class="hidden">
-      <div class="panel" style="border-color: rgba(0, 200, 117, 0.32);">
+      <div class="panel" style="border-color: rgba(16, 185, 129, 0.32);">
         <div class="panel-title">
           <span>🔥 Ежедневный стрик (BC)</span>
-          <span class="fb-badge num" id="streakBadgeText" style="background:var(--green-soft);color:var(--green);border-color:rgba(0,200,117,0.35);">День 1</span>
+          <span class="fb-badge num" id="streakBadgeText" style="background:var(--green-soft);color:var(--green);border-color:rgba(16,185,129,0.35);">День 1</span>
         </div>
         <div class="panel-sub">Забирай награду каждый день: 100 → 200 → 300 → 400 → и далее всегда 500 BC!</div>
         <div class="streak-grid" id="streakDaysGrid"></div>
@@ -1485,7 +965,7 @@
           <span class="fb-badge num" id="wheelStatusBadge">Готово</span>
         </div>
         <div style="font-size:12px;color:var(--text-dim);margin-bottom:8px;">
-          Можно крутить в любое время • Награда до <strong style="color:var(--yellow);">1500 BC</strong> начисляется раз в 20ч.
+          Можно крутить в любое время • Награда до <strong style="color:var(--cyan);">1500 BC</strong> начисляется раз в 20ч.
         </div>
 
         <div class="wheel-stage">
@@ -1522,7 +1002,7 @@
         </button>
       </div>
 
-      <div class="panel" style="border-color: rgba(255, 214, 0, 0.28);">
+      <div class="panel" style="border-color: rgba(34, 211, 238, 0.28);">
         <div class="panel-title">
           <span>🎟 Промокоды на Фрибеты</span>
           <div style="display:flex;align-items:center;gap:6px;">
@@ -1537,13 +1017,10 @@
         </div>
       </div>
 
-      <div class="panel" style="border-color: rgba(0, 200, 117, 0.28);">
+      <div class="panel" style="border-color: rgba(16, 185, 129, 0.28);">
         <div class="panel-title">
           <span>🤝 Реферальная ссылка</span>
           <span class="fb-badge num">+500 BC</span>
-        </div>
-        <div class="panel-sub">
-          Привязка друга работает при регистрации. Твоя ссылка для приглашения:
         </div>
         <div class="row-2">
           <input id="myRefLinkInput" class="input" readonly style="font-size:11.5px;">
@@ -1551,13 +1028,11 @@
         </div>
       </div>
 
-      <div id="devPromoGenBox" class="panel hidden" style="border-color: rgba(255, 214, 0, 0.35);">
+      <div id="devPromoGenBox" class="panel hidden" style="border-color: rgba(34, 211, 238, 0.35);">
         <div class="panel-title">
-          <span style="color:var(--yellow);">👑 Админ: промокоды</span>
+          <span style="color:var(--cyan);">👑 Админ: промокоды</span>
           <span style="font-size:11px;color:var(--text-dim);">1 раз на аккаунт</span>
         </div>
-        <div class="panel-sub">Создавай и удаляй промокоды в базе.</div>
-
         <div class="promo-admin-grid">
           <div>
             <label class="label">Код (например, LOWTAB)</label>
@@ -1568,17 +1043,15 @@
             <input id="admPromoReward" type="number" min="1" step="10" class="input" placeholder="500">
           </div>
           <div>
-            <label class="label">Макс. активаций (пусто = ∞)</label>
+            <label class="label">Макс. активаций</label>
             <input id="admPromoMaxUses" type="number" min="1" step="1" class="input" placeholder="50">
           </div>
           <div>
-            <label class="label">Действует до (пусто = бессрочно)</label>
+            <label class="label">Действует до</label>
             <input id="admPromoExpires" type="datetime-local" class="input">
           </div>
         </div>
-
         <button class="btn btn-primary btn-full" id="createPromoBtn" onclick="createAdminPromo()">+ Опубликовать промокод</button>
-
         <div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--border-strong);">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
             <span style="font-size:12px;font-weight:800;color:var(--text);">Созданные промокоды:</span>
@@ -1597,7 +1070,7 @@
         </div>
         <div class="stat-card">
           <div class="stat-label">Фрибеты</div>
-          <div class="stat-val num" style="color:var(--yellow);" id="stFreebets">0 ФР</div>
+          <div class="stat-val num" style="color:var(--cyan);" id="stFreebets">0 ФР</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Винрейт / Серия</div>
@@ -1614,7 +1087,6 @@
           <span>📊 Статистика по дисциплинам</span>
           <span class="fb-badge">ПРОФИЛЬ</span>
         </div>
-        <div class="panel-sub">Количество ставок, оборот и чистый профит по направлениям.</div>
         <div id="disciplineStatsContainer" style="display:flex;flex-direction:column;gap:6px;"></div>
       </div>
 
@@ -1626,7 +1098,6 @@
             <button class="btn btn-gold btn-sm" onclick="openFullLeaderboard()">Весь Топ-100 →</button>
           </div>
         </div>
-        <div class="panel-sub">Нажми на любого игрока, чтобы посмотреть его лучший занос и последние 3 ставки.</div>
         <div id="leaderboardTop5Container"></div>
       </div>
 
@@ -1635,7 +1106,6 @@
           <span>💬 Общий чат игроков</span>
           <span class="fb-badge">ONLINE</span>
         </div>
-        <div class="panel-sub">Общайся с другими игроками и следи за крупными заносами в реальном времени.</div>
         <div class="chat-feed-box" id="chatFeedBox"></div>
         <div class="row-2" style="grid-template-columns:1fr auto;">
           <input id="chatMessageInput" class="input" placeholder="Написать сообщение в чат..." maxlength="240" onkeydown="if(event.key==='Enter')sendChatMessage()">
@@ -1643,23 +1113,19 @@
         </div>
       </div>
 
-      <div id="adminUsersModBox" class="panel hidden" style="border-color: rgba(255, 214, 0, 0.3);">
+      <div id="adminUsersModBox" class="panel hidden" style="border-color: rgba(34, 211, 238, 0.34);">
         <div class="panel-title">
-          <span style="color:var(--yellow);">🛡 Админ: управление игроками</span>
+          <span style="color:var(--cyan);">🛡 Админ: управление игроками</span>
           <button class="btn btn-secondary btn-sm" onclick="loadAdminUsers()">↻ Обновить</button>
         </div>
-        <div class="panel-sub">Проверка IP на твинки, обнуление баланса, блокировка и лист забаненных игроков.</div>
-
         <div class="mode-switch" style="margin-bottom:10px;">
           <button type="button" class="mode-btn active" id="modTabAllUsers" onclick="setAdminModTab('all')">👥 Все игроки</button>
           <button type="button" class="mode-btn" id="modTabBannedList" onclick="setAdminModTab('banned')">📋 Лист забаненных</button>
         </div>
-
         <div class="row-2" style="margin-bottom:10px;">
           <input id="adminUserSearchInput" class="input" placeholder="Поиск по нику или IP..." oninput="loadAdminUsers()">
           <button class="btn btn-secondary" onclick="loadAdminUsers()">🔍 Найти</button>
         </div>
-
         <div id="adminUsersList" style="display:flex;flex-direction:column;gap:8px;max-height:380px;overflow-y:auto;"></div>
       </div>
 
@@ -1676,22 +1142,15 @@
           📜 Правила проекта BetLove
         </button>
 
-        <div id="adminClaimBox" class="field">
-          <label class="label">Активация прав администратора (только для создателя)</label>
-          <div class="row-2">
-            <input id="adminSecretInput" type="password" class="input" placeholder="Секретный код...">
-            <button class="btn btn-gold btn-sm" onclick="claimAdminRights()">Получить админку</button>
-          </div>
-        </div>
-
         <button class="btn btn-danger btn-sm btn-full" onclick="logoutCloudUser()">🚪 Выйти из аккаунта</button>
       </div>
 
-      <div class="build-footer">Сборка приложения: 2.2 бета • Cloud Sync</div>
+      <div class="build-footer">Сборка приложения: 2.5 Neon • Cloud Sync</div>
     </div>
 
   </main>
 
+  <!-- Купон -->
   <aside id="couponWrapper" class="coupon-wrapper" onclick="closeCouponOnBackdrop(event)">
     <div class="coupon-box">
       <div class="sheet-handle"></div>
@@ -1720,7 +1179,7 @@
           </button>
         </div>
 
-        <div id="freebetRulesNotice" class="hidden" style="background:var(--yellow-soft);border:1px solid rgba(255,214,0,0.3);border-radius:10px;padding:8px 10px;font-size:11px;color:var(--yellow);margin-bottom:10px;">
+        <div id="freebetRulesNotice" class="hidden" style="background:var(--cyan-soft);border:1px solid rgba(34,211,238,0.3);border-radius:10px;padding:8px 10px;font-size:11px;color:var(--cyan);margin-bottom:10px;">
           🎟 <strong>Фрибет:</strong> макс. кэф <strong>2.99x</strong>. Номинал не возвращается — начисляется только чистый выигрыш.
         </div>
 
@@ -1742,7 +1201,7 @@
           </div>
           <div style="display:flex;justify-content:space-between;border-top:1px solid var(--border);padding-top:6px;margin-top:4px;font-size:14px;">
             <span id="cpWinTitle">Возможная выплата:</span>
-            <strong class="num" style="color:var(--yellow);" id="cpPotentialWin">0.00 BC</strong>
+            <strong class="num" style="color:var(--cyan);" id="cpPotentialWin">0.00 BC</strong>
           </div>
         </div>
 
@@ -1760,73 +1219,111 @@
 
 <nav class="bottom-nav mobile-only">
   <button class="nav-item active" data-tab="events" onclick="switchTab('events')">
-    <span class="nav-icon">🔥</span>
-    <span>Линия</span>
+    <span class="nav-icon">🔥</span><span>Линия</span>
   </button>
   <button class="nav-item" data-tab="bets" onclick="switchTab('bets')">
-    <span class="nav-icon">🎫</span>
-    <span>Ставки</span>
+    <span class="nav-icon">🎫</span><span>Ставки</span>
     <span class="nav-badge num hidden" id="mobBetsBadge">0</span>
   </button>
   <button class="nav-item" data-tab="farm" onclick="switchTab('farm')">
-    <span class="nav-icon">🎁</span>
-    <span>Бонусы</span>
+    <span class="nav-icon">🎁</span><span>Бонусы</span>
   </button>
   <button class="nav-item" data-tab="stats" onclick="switchTab('stats')">
-    <span class="nav-icon">🏆</span>
-    <span>Топ</span>
+    <span class="nav-icon">🏆</span><span>Топ</span>
   </button>
 </nav>
 
-<div id="playerShowcaseBackdrop" class="sheet-backdrop" onclick="closeSheetOnBackdrop(event, 'playerShowcaseBackdrop')">
+<!-- Модалка настроек интерфейса -->
+<div id="settingsSheetBackdrop" class="sheet-backdrop" onclick="closeSheetOnBackdrop(event, 'settingsSheetBackdrop')">
   <div class="sheet">
     <div class="sheet-handle"></div>
-    <div id="playerShowcaseContent"></div>
+    <div class="panel-title" style="margin-bottom:10px;">
+      <span>⚙ Настройки интерфейса BetLove</span>
+      <button class="btn btn-secondary btn-sm" onclick="closeSheet('settingsSheetBackdrop')">✕</button>
+    </div>
+
+    <div class="setting-row">
+      <div>
+        <div style="font-weight:800;">Интенсивность неона</div>
+        <div style="font-size:11px;color:var(--text-dim);">Яркость свечения рамок, кнопок и фона</div>
+      </div>
+      <select id="uiNeonSelect" class="select" style="width:auto;" onchange="saveUiSettings()">
+        <option value="normal">Неон (Стандарт)</option>
+        <option value="ultra">Ультра неон</option>
+        <option value="soft">Мягкий свет</option>
+        <option value="off">Без свечения</option>
+      </select>
+    </div>
+
+    <div class="setting-row">
+      <div>
+        <div style="font-weight:800;">Компактные карточки</div>
+        <div style="font-size:11px;color:var(--text-dim);">Уменьшенные отступы для экрана телефона</div>
+      </div>
+      <input type="checkbox" id="uiCompactCheck" style="width:18px;height:18px;accent-color:var(--cyan);" onchange="saveUiSettings()">
+    </div>
+
+    <div class="setting-row">
+      <div>
+        <div style="font-weight:800;">Плавные анимации</div>
+        <div style="font-size:11px;color:var(--text-dim);">Переходы, подсветки и пульсация индикаторов</div>
+      </div>
+      <input type="checkbox" id="uiMotionCheck" checked style="width:18px;height:18px;accent-color:var(--cyan);" onchange="saveUiSettings()">
+    </div>
   </div>
 </div>
 
+<!-- Скрытая модалка после 10 кликов по @debokiy • Cloud -->
+<div id="secretAdminBackdrop" class="sheet-backdrop" onclick="closeSheetOnBackdrop(event, 'secretAdminBackdrop')">
+  <div class="sheet" style="max-width:420px;">
+    <div class="sheet-handle"></div>
+    <div class="panel-title" style="margin-bottom:8px;">
+      <span>🔐 Облачный доступ @debokiy</span>
+      <button class="btn btn-secondary btn-sm" onclick="closeSheet('secretAdminBackdrop')">✕</button>
+    </div>
+    <div class="panel-sub">
+      Введи секретный код доступа. Для <strong>@debokiy</strong> права активируются мгновенно; заявки от других игроков попадают на личное одобрение @debokiy во вкладке «Ставки → Другие игроки».
+    </div>
+    <div class="field">
+      <input id="secretAdminCodeInput" type="password" class="input" placeholder="Секретный код...">
+    </div>
+    <button class="btn btn-gold btn-full" onclick="submitSecretAdminCode()">Подтвердить доступ</button>
+  </div>
+</div>
+
+<!-- Модалка игрока -->
+<div id="playerShowcaseBackdrop" class="sheet-backdrop" onclick="closeSheetOnBackdrop(event, 'playerShowcaseBackdrop')">
+  <div class="sheet"><div class="sheet-handle"></div><div id="playerShowcaseContent"></div></div>
+</div>
+
+<!-- Модалка правил -->
 <div id="rulesSheetBackdrop" class="sheet-backdrop" onclick="closeSheetOnBackdrop(event, 'rulesSheetBackdrop')">
   <div class="sheet">
     <div class="sheet-handle"></div>
     <div class="panel-title" style="margin-bottom:10px;">
       <span style="display:flex;align-items:center;gap:7px;">
-        <span style="background:#2563eb;color:#fff;padding:2px 7px;border-radius:6px;font-size:11px;">ПРАВИЛА</span>
+        <span style="background:var(--cyan);color:#060811;padding:2px 7px;border-radius:6px;font-size:11px;">ПРАВИЛА</span>
         <span>Свод правил BetLove</span>
       </span>
       <button class="btn btn-secondary btn-sm" onclick="closeSheet('rulesSheetBackdrop')">✕</button>
     </div>
-
     <div class="rule-block">
       <div class="rule-block-head">1️⃣ Один игрок — один аккаунт</div>
-      <div class="rule-block-text">
-        Регистрируя профиль, ты подтверждаешь, что это твой <strong>первый и единственный аккаунт</strong> на платформе BetLove. Создание мультиаккаунтов (твинков) для повторного получения стартового банка, промокодов, ежедневного стрика или вращений колеса строго запрещено и ведёт к перманентной блокировке всех связанных профилей.
-      </div>
+      <div class="rule-block-text">Регистрируя профиль, ты подтверждаешь, что это твой единственный аккаунт. Мультиаккаунты (твинки) блокируются.</div>
     </div>
-
     <div class="rule-block">
       <div class="rule-block-head">2️⃣ Требования к никнейму и поведению</div>
-      <div class="rule-block-text">
-        Запрещены никнеймы, содержащие <strong>мат и нецензурную лексику, контент 18+, оскорбления игроков, разжигание ненависти или осуждение/оскорбление религий, наций и убеждений</strong>. Нарушающие никнеймы блокируются администрацией без предупреждения.
-      </div>
+      <div class="rule-block-text">Запрещены оскорбления, мат и разжигание ненависти.</div>
     </div>
-
     <div class="rule-block">
-      <div class="rule-block-head">3️⃣ Запрет багоюза и обязанность сообщать об ошибках</div>
-      <div class="rule-block-text">
-        Категорически запрещено использовать любые баги, уязвимости коэффициентов, ошибки расчёта ставок или таймеров. При обнаружении любого бага ты <strong>обязан незамедлительно сообщить в Telegram: <span style="color:var(--yellow);">@debokiyy</span></strong>.
-      </div>
+      <div class="rule-block-head">3️⃣ Запрет багоюза</div>
+      <div class="rule-block-text">При обнаружении ошибки или бага сообщи в Telegram: <strong style="color:var(--cyan);">@debokiyy</strong>.</div>
     </div>
-
-    <div class="rule-warn-box">
-      ⚠️ <strong>Санкции за нарушения:</strong> если игрок будет замечен в багоюзе, накрутке или нарушении правил — администрация вправе <strong>полностью снять (обнулить) баланс</strong> аккаунта или заблокировать профиль без возможности восстановления.
-    </div>
-
-    <button id="rulesModalAcceptBtn" class="btn btn-blue btn-full" onclick="acceptRulesFromModal()">
-      ✅ Я ознакомился и принимаю правила
-    </button>
+    <button id="rulesModalAcceptBtn" class="btn btn-blue btn-full" onclick="acceptRulesFromModal()">✅ Я ознакомился и принимаю правила</button>
   </div>
 </div>
 
+<!-- Модалка Топ-100 -->
 <div id="fullLeaderboardBackdrop" class="sheet-backdrop" onclick="closeSheetOnBackdrop(event, 'fullLeaderboardBackdrop')">
   <div class="sheet">
     <div class="sheet-handle"></div>
@@ -1835,13 +1332,13 @@
       <button class="btn btn-secondary btn-sm" onclick="closeSheet('fullLeaderboardBackdrop')">✕</button>
     </div>
     <div class="panel-sub" id="lbPageSubtitle">Страница 1 из 10 • Места 1–10</div>
-
     <div id="fullLeaderboardList"></div>
     <div id="easterEggContainer"></div>
     <div class="pagination-bar" id="lbPaginationBar"></div>
   </div>
 </div>
 
+<!-- Модалка промокодов -->
 <div id="promoInfoSheetBackdrop" class="sheet-backdrop" onclick="closeSheetOnBackdrop(event, 'promoInfoSheetBackdrop')">
   <div class="sheet">
     <div class="sheet-handle"></div>
@@ -1849,21 +1346,14 @@
       <span>🎟 Как получить промокоды?</span>
       <button class="btn btn-secondary btn-sm" onclick="closeSheet('promoInfoSheetBackdrop')">✕</button>
     </div>
-    <div style="background:var(--surface-2);border:1px solid var(--border-strong);border-radius:12px;padding:14px;margin-bottom:12px;">
-      <div style="display:inline-block;background:var(--yellow-soft);color:var(--yellow);border:1px solid rgba(255,214,0,0.35);font-size:11px;font-weight:800;padding:3px 9px;border-radius:6px;margin-bottom:8px;">
-        🚧 Официальный Telegram — в разработке
-      </div>
-      <div style="font-size:13px;color:var(--text);line-height:1.5;margin-bottom:8px;">
-        Раздел со ссылкой на Telegram-канал автора, где будут публиковаться регулярные розыгрыши и раздачи фрибетов, сейчас находится <strong>в разработке</strong>.
-      </div>
-      <div style="font-size:12px;color:var(--text-dim);line-height:1.5;">
-        Если администратор выдал тебе промокод, введи его в поле выше — фрибеты начислятся мгновенно.
-      </div>
+    <div style="background:var(--surface-2);border:1px solid var(--border-strong);border-radius:12px;padding:14px;margin-bottom:12px;font-size:13px;">
+      Промокоды раздаются администрацией в розыгрышах и пасхалках сайта.
     </div>
     <button class="btn btn-gold btn-full" onclick="closeSheet('promoInfoSheetBackdrop')">Понятно</button>
   </div>
 </div>
 
+<!-- Модалка создания матчей админом -->
 <div id="createSheetBackdrop" class="sheet-backdrop" onclick="closeSheetOnBackdrop(event, 'createSheetBackdrop')">
   <div class="sheet">
     <div class="sheet-handle"></div>
@@ -1871,92 +1361,45 @@
       <span>👑 Админ: публикация матчей для всех</span>
       <button class="btn btn-secondary btn-sm" onclick="closeSheet('createSheetBackdrop')">✕</button>
     </div>
-
     <div class="panel" style="padding:12px;">
       <div class="panel-title"><span>⚡ Массовый импорт по JSON-коду</span></div>
-      <div class="panel-sub">Опубликованные матчи сразу появятся у всех игроков в облаке.</div>
-      <div class="field">
-        <textarea id="jsonImportInput" class="textarea" placeholder='Вставь JSON-код сюда...'></textarea>
-      </div>
+      <div class="field"><textarea id="jsonImportInput" class="textarea" placeholder='Вставь JSON-код сюда...'></textarea></div>
       <div class="row-2">
         <button class="btn btn-secondary" onclick="pasteFromClipboard()">📋 Вставить</button>
         <button class="btn btn-gold" onclick="importJsonEventsCloud()">📤 Опубликовать в линию</button>
       </div>
     </div>
-
     <div class="panel" style="padding:12px;margin-bottom:0;">
       <div class="panel-title"><span>📝 Создать событие вручную</span></div>
-
-      <div class="field">
-        <label class="label">Название события</label>
-        <input id="cTitle" class="input" placeholder="Например: Team Spirit vs NaVi">
-      </div>
-
+      <div class="field"><label class="label">Название события</label><input id="cTitle" class="input" placeholder="Team Spirit vs NaVi"></div>
       <div class="row-2">
-        <div class="field">
-          <label class="label">Дисциплина</label>
+        <div class="field"><label class="label">Дисциплина</label>
           <select id="cCategory" class="select">
-            <option value="CS2">CS2</option>
-            <option value="Dota 2">Dota 2</option>
-            <option value="Valorant">Valorant</option>
-            <option value="LoL">LoL</option>
-            <option value="Футбол">Футбол</option>
-            <option value="Хоккей">Хоккей</option>
-            <option value="Баскетбол">Баскетбол</option>
-            <option value="Теннис">Теннис</option>
-            <option value="MMA / Бокс">MMA / Бокс</option>
-            <option value="Другое">Другое</option>
+            <option value="CS2">CS2</option><option value="Dota 2">Dota 2</option><option value="Valorant">Valorant</option>
+            <option value="LoL">LoL</option><option value="Футбол">Футбол</option><option value="Хоккей">Хоккей</option>
+            <option value="Баскетбол">Баскетбол</option><option value="Теннис">Теннис</option><option value="MMA / Бокс">MMA / Бокс</option><option value="Другое">Другое</option>
           </select>
         </div>
-        <div class="field">
-          <label class="label">Формат</label>
-          <select id="cFormat" class="select">
-            <option value="BO1">BO1</option>
-            <option value="BO3" selected>BO3</option>
-            <option value="BO5">BO5</option>
-            <option value="Матч">Матч</option>
-          </select>
+        <div class="field"><label class="label">Формат</label>
+          <select id="cFormat" class="select"><option value="BO1">BO1</option><option value="BO3" selected>BO3</option><option value="BO5">BO5</option><option value="Матч">Матч</option></select>
         </div>
       </div>
-
       <div class="row-2">
-        <div class="field">
-          <label class="label">Турнир / Лига</label>
-          <input id="cTournament" class="input" placeholder="PGL Major Singapore 2026">
-        </div>
-        <div class="field">
-          <label class="label">Старт (через мин)</label>
-          <input id="cStartMins" type="number" class="input" value="60" min="1">
-        </div>
+        <div class="field"><label class="label">Турнир / Лига</label><input id="cTournament" class="input" placeholder="PGL Major Singapore 2026"></div>
+        <div class="field"><label class="label">Старт (через мин)</label><input id="cStartMins" type="number" class="input" value="60" min="1"></div>
       </div>
-
       <div class="row-2">
-        <div class="field">
-          <label class="label">Исход 1 (П1)</label>
-          <div class="row-2">
-            <input id="cOut1Name" class="input" value="П1">
-            <input id="cOut1Odd" type="number" step="0.01" class="input" value="1.85">
-          </div>
-        </div>
-        <div class="field">
-          <label class="label">Исход 2 (П2)</label>
-          <div class="row-2">
-            <input id="cOut2Name" class="input" value="П2">
-            <input id="cOut2Odd" type="number" step="0.01" class="input" value="1.95">
-          </div>
-        </div>
+        <div class="field"><label class="label">Исход 1 (П1)</label><div class="row-2"><input id="cOut1Name" class="input" value="П1"><input id="cOut1Odd" type="number" step="0.01" class="input" value="1.85"></div></div>
+        <div class="field"><label class="label">Исход 2 (П2)</label><div class="row-2"><input id="cOut2Name" class="input" value="П2"><input id="cOut2Odd" type="number" step="0.01" class="input" value="1.95"></div></div>
       </div>
-
       <button class="btn btn-primary btn-full" onclick="createManualEventCloud()">Опубликовать матч для всех</button>
     </div>
   </div>
 </div>
 
+<!-- Модалка доп. рынков матча -->
 <div id="matchSheetBackdrop" class="sheet-backdrop" onclick="closeSheetOnBackdrop(event, 'matchSheetBackdrop')">
-  <div class="sheet with-fab-pad">
-    <div class="sheet-handle"></div>
-    <div id="matchSheetContent"></div>
-  </div>
+  <div class="sheet with-fab-pad"><div class="sheet-handle"></div><div id="matchSheetContent"></div></div>
 </div>
 
 <script>
@@ -1976,13 +1419,13 @@ const NARDY_TOTAL_LINES = [
 ];
 
 const WHEEL_SECTORS = [
-  { label: '100', color: '#1e2433', textColor: '#f5f7fa' },
-  { label: '250', color: '#0e7490', textColor: '#ffffff' },
-  { label: '100', color: '#262d40', textColor: '#f5f7fa' },
+  { label: '100', color: '#162038', textColor: '#f8fafc' },
+  { label: '250', color: '#0891b2', textColor: '#ffffff' },
+  { label: '100', color: '#1e293b', textColor: '#f8fafc' },
   { label: '500', color: '#7e22ce', textColor: '#ffffff' },
-  { label: '100', color: '#1e2433', textColor: '#f5f7fa' },
-  { label: '250', color: '#0e7490', textColor: '#ffffff' },
-  { label: '100', color: '#262d40', textColor: '#f5f7fa' },
+  { label: '100', color: '#162038', textColor: '#f8fafc' },
+  { label: '250', color: '#0891b2', textColor: '#ffffff' },
+  { label: '100', color: '#1e293b', textColor: '#f8fafc' },
   { label: '1500', color: '#d97706', textColor: '#fffbeb' }
 ];
 
@@ -1990,6 +1433,8 @@ let currentUser = null;
 let userProfile = null;
 let cloudEvents = [];
 let cloudBets = [];
+let allPlayersBets = [];
+let adminRequestsList = [];
 let leaderboardList = [];
 let adminUsersCache = [];
 let chatMessages = [];
@@ -2014,6 +1459,9 @@ let isRulesReadOnlyModal = false;
 
 let wheelCurrentRotation = 0;
 let isWheelSpinning = false;
+let cloudPillTapCount = 0;
+let cloudPillTapTimer = null;
+let lastSyncTime = 0;
 
 let adminSourceView = localStorage.getItem('betlove_admin_view_src') || 'all';
 let globalVisibleBookmakers = { polymarket: true, sharpapi: true, manual: true };
@@ -2026,9 +1474,115 @@ let isNardyRolling = false;
 let nardyCurrentRed = 5;
 let nardyCurrentYellow = 2;
 
-function triggerHaptic(ms = 12) {
-  try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {}
+function isOwnerDebokiy() {
+  return String(userProfile?.username || '').toLowerCase() === 'debokiy';
 }
+
+function isEffectiveAdmin() {
+  return isOwnerDebokiy() || Boolean(userProfile && userProfile.is_admin);
+}
+
+/* Настройки интерфейса */
+function loadUiSettings() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('betlove_ui_settings') || '{}');
+    const neon = saved.neon || 'normal';
+    const compact = saved.compact ? '1' : '0';
+    const motion = saved.motion === false ? '0' : '1';
+    document.body.setAttribute('data-neon', neon);
+    document.body.setAttribute('data-compact', compact);
+    document.body.setAttribute('data-motion', motion);
+
+    const nSel = document.getElementById('uiNeonSelect');
+    const cChk = document.getElementById('uiCompactCheck');
+    const mChk = document.getElementById('uiMotionCheck');
+    if (nSel) nSel.value = neon;
+    if (cChk) cChk.checked = compact === '1';
+    if (mChk) mChk.checked = motion === '1';
+  } catch (e) {}
+}
+
+function saveUiSettings() {
+  const neon = document.getElementById('uiNeonSelect')?.value || 'normal';
+  const compact = !!document.getElementById('uiCompactCheck')?.checked;
+  const motion = document.getElementById('uiMotionCheck')?.checked !== false;
+  localStorage.setItem('betlove_ui_settings', JSON.stringify({ neon, compact, motion }));
+  loadUiSettings();
+  showToast('🎨 Настройки интерфейса сохранены');
+}
+
+function openSettingsSheet() {
+  loadUiSettings();
+  document.getElementById('settingsSheetBackdrop').classList.add('open');
+}
+
+/* Скрытый вход в админку: 10 кликов по @debokiy • Cloud */
+function onCloudPillClick() {
+  cloudPillTapCount += 1;
+  clearTimeout(cloudPillTapTimer);
+  cloudPillTapTimer = setTimeout(() => { cloudPillTapCount = 0; }, 3500);
+
+  if (cloudPillTapCount >= 10) {
+    cloudPillTapCount = 0;
+    document.getElementById('secretAdminCodeInput').value = '';
+    document.getElementById('secretAdminBackdrop').classList.add('open');
+  }
+}
+
+async function submitSecretAdminCode() {
+  const code = document.getElementById('secretAdminCodeInput')?.value.trim();
+  if (!code) return;
+
+  const { data, error } = await sb.rpc('request_admin_access', { p_secret: code });
+  if (error || !data?.ok) {
+    // Фоллбэк на старый RPC, если request_admin_access ещё не выполнен в SQL
+    const fallback = await sb.rpc('make_me_admin', { p_secret: code });
+    if (fallback.error) {
+      showToast('❌ ' + (data?.error || fallback.error.message || 'Неверный код'));
+      return;
+    }
+    closeSheet('secretAdminBackdrop');
+    await syncAllCloudData(false);
+    showToast(isOwnerDebokiy() ? '👑 Права владельца @debokiy подтверждены!' : '⏳ Запрос отправлен @debokiy на одобрение');
+    return;
+  }
+
+  closeSheet('secretAdminBackdrop');
+  await syncAllCloudData(false);
+  if (data.instant) {
+    showToast('👑 Права администратора @debokiy активны!');
+  } else {
+    showToast('⏳ Заявка отправлена @debokiy на одобрение во вкладке «Ставки»');
+  }
+}
+
+/* Ручной запуск синка и обновление индикатора */
+function updateSyncIndicator(state, text) {
+  const pill = document.getElementById('syncStatusPill');
+  const txt = document.getElementById('syncStatusText');
+  if (!pill || !txt) return;
+  pill.classList.remove('busy', 'err');
+  if (state === 'busy') pill.classList.add('busy');
+  if (state === 'err') pill.classList.add('err');
+  txt.textContent = text;
+}
+
+async function triggerManualSync() {
+  const btn = document.getElementById('manualSyncBtn');
+  if (btn) btn.classList.add('spin-active');
+  updateSyncIndicator('busy', 'Синк...');
+  try {
+    await syncAllCloudData(true);
+    const tStr = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    updateSyncIndicator('ok', `Синк: ${tStr}`);
+  } catch (e) {
+    updateSyncIndicator('err', 'Ошибка синка');
+  } finally {
+    if (btn) btn.classList.remove('spin-active');
+  }
+}
+
+function triggerHaptic(ms = 12) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
 
 function showToast(msg) {
   const el = document.getElementById('toast');
@@ -2103,15 +1657,9 @@ function onRulesCheckboxChange() {
 
 async function confirmExistingUserRules() {
   const cb = document.getElementById('gateRulesCheckbox');
-  if (!cb || !cb.checked) {
-    showToast('⚠️ Поставь галочку, что принимаешь правила BetLove');
-    return;
-  }
+  if (!cb || !cb.checked) { showToast('⚠️ Поставь галочку, что принимаешь правила BetLove'); return; }
   const { error } = await sb.rpc('accept_user_rules');
-  if (error) {
-    showToast('❌ ' + error.message);
-    return;
-  }
+  if (error) { showToast('❌ ' + error.message); return; }
   localStorage.setItem('betlove_rules_accepted', '1');
   document.getElementById('rulesGate').classList.add('hidden');
   await syncAllCloudData(false);
@@ -2133,12 +1681,7 @@ function getBookmakerBadgeName(src) {
 
 async function loadGlobalVisibleBookmakers() {
   try {
-    const { data } = await sb
-      .from('app_settings')
-      .select('value')
-      .eq('key', 'visible_bookmakers')
-      .maybeSingle();
-
+    const { data } = await sb.from('app_settings').select('value').eq('key', 'visible_bookmakers').maybeSingle();
     if (data?.value) {
       globalVisibleBookmakers = {
         polymarket: data.value.polymarket !== false,
@@ -2208,14 +1751,8 @@ async function submitCloudAuth() {
   const rulesAccepted = !!document.getElementById('authRulesCheckbox')?.checked || localStorage.getItem('betlove_rules_accepted') === '1';
 
   const cleanNick = rawNick.toLowerCase().replace(/[^a-z0-9_]/g, '');
-  if (cleanNick.length < 3) {
-    errBox.textContent = 'Никнейм должен содержать от 3 латинских букв или цифр';
-    return;
-  }
-  if (password.length < 6) {
-    errBox.textContent = 'Пароль должен быть не короче 6 символов';
-    return;
-  }
+  if (cleanNick.length < 3) { errBox.textContent = 'Никнейм должен содержать от 3 латинских букв или цифр'; return; }
+  if (password.length < 6) { errBox.textContent = 'Пароль должен быть не короче 6 символов'; return; }
   if (authMode === 'signup' && !document.getElementById('authRulesCheckbox')?.checked) {
     errBox.textContent = 'Чтобы создать аккаунт, нужно прочитать и принять Правила BetLove';
     return;
@@ -2232,11 +1769,7 @@ async function submitCloudAuth() {
 
   try {
     if (authMode === 'signup') {
-      const { data, error } = await sb.auth.signUp({
-        email: syntheticEmail,
-        password,
-        options: { data: { username: cleanNick } }
-      });
+      const { data, error } = await sb.auth.signUp({ email: syntheticEmail, password, options: { data: { username: cleanNick } } });
       if (error) throw error;
       if (data.user) {
         currentUser = data.user;
@@ -2253,10 +1786,7 @@ async function submitCloudAuth() {
         showToast(`🎉 Добро пожаловать, ${cleanNick}!`);
       }
     } else {
-      const { data, error } = await sb.auth.signInWithPassword({
-        email: syntheticEmail,
-        password
-      });
+      const { data, error } = await sb.auth.signInWithPassword({ email: syntheticEmail, password });
       if (error) throw error;
       if (data.user) {
         currentUser = data.user;
@@ -2295,6 +1825,30 @@ async function onUserAuthenticated() {
   await syncAllCloudData(false);
 }
 
+async function loadAdminExtras() {
+  if (!isEffectiveAdmin()) {
+    allPlayersBets = [];
+    adminRequestsList = [];
+    return;
+  }
+
+  try {
+    const { data: allBetsData } = await sb.rpc('admin_get_all_bets');
+    if (Array.isArray(allBetsData)) allPlayersBets = allBetsData;
+  } catch (e) {}
+
+  if (isOwnerDebokiy()) {
+    try {
+      const { data: reqData } = await sb
+        .from('admin_requests')
+        .select('*')
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false });
+      if (Array.isArray(reqData)) adminRequestsList = reqData;
+    } catch (e) {}
+  }
+}
+
 async function syncAllCloudData(notify = false) {
   if (!currentUser) return;
 
@@ -2309,7 +1863,19 @@ async function syncAllCloudData(notify = false) {
   if (evRes.data) cloudEvents = evRes.data;
   if (betsRes.data) cloudBets = betsRes.data;
 
-  if (userProfile?.is_banned) {
+  // @debokiy всегда остаётся владельцем и админом
+  if (isOwnerDebokiy() && userProfile && !userProfile.is_admin) {
+    userProfile.is_admin = true;
+    sb.from('profiles').update({ is_admin: true }).eq('id', currentUser.id).then(() => {});
+  }
+
+  await loadAdminExtras();
+
+  lastSyncTime = Date.now();
+  const tStr = new Date(lastSyncTime).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  updateSyncIndicator('ok', `Синк: ${tStr}`);
+
+  if (userProfile?.is_banned && !isOwnerDebokiy()) {
     document.getElementById('banReasonDisplay').textContent = userProfile.ban_reason || 'Нарушение правил платформы';
     document.getElementById('bannedGate').classList.remove('hidden');
     return;
@@ -2335,30 +1901,48 @@ async function syncAllCloudData(notify = false) {
   if (currentTab === 'farm') renderFarmTab();
   if (currentTab === 'stats') renderStatsTab();
 
-  if (notify) showToast('🔄 Данные синхронизированы с сервером');
+  if (notify) showToast('🔄 Линия и расчёты обновлены');
 }
 
 function renderAdminVisibility() {
-  const isAdmin = Boolean(userProfile && userProfile.is_admin);
+  const isAdmin = isEffectiveAdmin();
   document.getElementById('adminCreateBar').classList.toggle('hidden', !isAdmin);
   document.getElementById('adminBookmakerBar').classList.toggle('hidden', !isAdmin);
-  document.getElementById('adminClaimBox').classList.toggle('hidden', isAdmin);
   document.getElementById('devPromoGenBox').classList.toggle('hidden', !isAdmin);
   document.getElementById('adminUsersModBox').classList.toggle('hidden', !isAdmin);
-  document.getElementById('profileRoleBadge').textContent = isAdmin ? '👑 Администратор' : 'Игрок';
+  document.getElementById('betsSubOthers').classList.toggle('hidden', !isAdmin);
+  document.getElementById('profileRoleBadge').textContent = isOwnerDebokiy()
+    ? '👑 Владелец (@debokiy)'
+    : (isAdmin ? '🛡 Администратор' : 'Игрок');
 }
 
-async function claimAdminRights() {
-  const secret = document.getElementById('adminSecretInput').value.trim();
-  if (!secret) return;
-  const { error } = await sb.rpc('make_me_admin', { p_secret: secret });
-  if (error) {
-    showToast('❌ ' + error.message);
-    return;
-  }
-  document.getElementById('adminSecretInput').value = '';
+/* Подсчёт реальных ставок игроков по конкретному событию (для индикатора в карточке админа) */
+function getRealBetsStatsForEvent(eventId) {
+  const source = allPlayersBets.length > 0 ? allPlayersBets : cloudBets;
+  let count = 0;
+  let totalStake = 0;
+  const users = new Set();
+
+  source.forEach(b => {
+    if (b.status !== 'pending') return;
+    const sels = Array.isArray(b.selections) ? b.selections : [];
+    if (sels.some(s => s.eventId === eventId)) {
+      count += 1;
+      totalStake += Number(b.stake || 0);
+      if (b.username) users.add(b.username);
+    }
+  });
+
+  return { count, totalStake, usersCount: users.size };
+}
+
+/* Быстрые действия админа прямо в карточке матча */
+async function adminHideEvent(eventId) {
+  if (!confirm('Скрыть / удалить этот матч из линии?')) return;
+  const { error } = await sb.from('events').delete().eq('id', eventId);
+  if (error) { showToast('❌ ' + error.message); return; }
   await syncAllCloudData(false);
-  showToast('👑 Права администратора активированы!');
+  showToast('🗑 Матч убран из линии');
 }
 
 function setAdminModTab(tab) {
@@ -2369,7 +1953,7 @@ function setAdminModTab(tab) {
 }
 
 async function loadAdminUsers() {
-  if (!userProfile?.is_admin) return;
+  if (!isEffectiveAdmin()) return;
   const search = document.getElementById('adminUserSearchInput')?.value || '';
   const { data, error } = await sb.rpc('admin_list_users', { p_search: search });
   if (!error && Array.isArray(data)) adminUsersCache = data;
@@ -2380,10 +1964,7 @@ function renderAdminUsersFromCache() {
   const container = document.getElementById('adminUsersList');
   if (!container) return;
 
-  const list = adminModTab === 'banned'
-    ? adminUsersCache.filter(u => u.is_banned)
-    : adminUsersCache;
-
+  const list = adminModTab === 'banned' ? adminUsersCache.filter(u => u.is_banned) : adminUsersCache;
   if (list.length === 0) {
     container.innerHTML = `<div style="font-size:12px;color:var(--text-dim);">${adminModTab === 'banned' ? 'Лист забаненных пуст' : 'Игроки не найдены'}</div>`;
     return;
@@ -2400,13 +1981,12 @@ function renderAdminUsersFromCache() {
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <strong style="color:#fff;">@${u.username}</strong>
             ${u.is_admin ? '<span class="fb-badge">ADMIN</span>' : ''}
-            ${u.is_banned ? '<span class="fb-badge" style="color:var(--red);border-color:rgba(255,71,87,0.35);">БАН</span>' : ''}
+            ${u.is_banned ? '<span class="fb-badge" style="color:var(--red);border-color:rgba(244,63,94,0.35);">БАН</span>' : ''}
             ${isTwinkIp ? `<span class="fb-badge">⚠️ Твинк (${u.ip_count} акк.)</span>` : ''}
           </div>
           <div style="font-size:11px;color:var(--text-dim);margin-top:2px;" class="num">
             Баланс: <strong style="color:var(--green);">${formatShort(u.balance)} BC</strong> • ФР: ${Math.round(u.freebet_balance || 0)} • IP: <span style="color:#cbd5e1;">${u.last_ip || '—'}</span>
           </div>
-          ${u.is_banned && u.ban_reason ? `<div style="font-size:10.5px;color:var(--text-dim);margin-top:2px;">Причина: ${u.ban_reason}</div>` : ''}
         </div>
 
         ${isMe ? '<span style="font-size:11px;color:var(--text-dim);">Вы</span>' : `
@@ -2429,21 +2009,10 @@ async function adminToggleBan(targetId, username, shouldBan) {
   if (shouldBan) {
     reason = prompt(`Укажи причину блокировки для @${username}:`, 'Нарушение правил BetLove');
     if (reason === null) return;
-  } else {
-    if (!confirm(`Разблокировать аккаунт @${username}?`)) return;
-  }
+  } else if (!confirm(`Разблокировать аккаунт @${username}?`)) return;
 
-  const { data, error } = await sb.rpc('admin_ban_user', {
-    p_target_id: targetId,
-    p_ban: shouldBan,
-    p_reason: reason
-  });
-
-  if (error || !data?.ok) {
-    showToast('❌ ' + (data?.error || error?.message || 'Ошибка'));
-    return;
-  }
-
+  const { data, error } = await sb.rpc('admin_ban_user', { p_target_id: targetId, p_ban: shouldBan, p_reason: reason });
+  if (error || !data?.ok) { showToast('❌ ' + (data?.error || error?.message || 'Ошибка')); return; }
   showToast(shouldBan ? `🚫 Игрок @${username} заблокирован` : `✅ Игрок @${username} разблокирован`);
   await loadAdminUsers();
   await loadLeaderboard();
@@ -2452,10 +2021,7 @@ async function adminToggleBan(targetId, username, shouldBan) {
 async function adminZeroBalance(targetId, username) {
   if (!confirm(`Обнулить весь баланс (BC и ФР) игроку @${username}?`)) return;
   const { data, error } = await sb.rpc('admin_reset_balance', { p_target_id: targetId });
-  if (error || !data?.ok) {
-    showToast('❌ ' + (data?.error || error?.message || 'Ошибка'));
-    return;
-  }
+  if (error || !data?.ok) { showToast('❌ ' + (data?.error || error?.message || 'Ошибка')); return; }
   showToast(`💸 Баланс игрока @${username} обнулён`);
   await loadAdminUsers();
   await loadLeaderboard();
@@ -2464,26 +2030,15 @@ async function adminZeroBalance(targetId, username) {
 async function adminDeleteAccount(targetId, username) {
   if (!confirm(`Полностью удалить аккаунт @${username} и все его ставки?`)) return;
   const { data, error } = await sb.rpc('admin_delete_user', { p_target_id: targetId });
-  if (error || !data?.ok) {
-    showToast('❌ ' + (data?.error || error?.message || 'Ошибка'));
-    return;
-  }
+  if (error || !data?.ok) { showToast('❌ ' + (data?.error || error?.message || 'Ошибка')); return; }
   showToast(`🗑 Аккаунт @${username} удалён`);
   await loadAdminUsers();
   await loadLeaderboard();
 }
 
 async function loadChatMessages() {
-  const { data } = await sb
-    .from('chat_messages')
-    .select('*')
-    .order('created_at', { ascending: false })
-    .limit(35);
-
-  if (Array.isArray(data)) {
-    chatMessages = data.reverse();
-    renderChatFeed();
-  }
+  const { data } = await sb.from('chat_messages').select('*').order('created_at', { ascending: false }).limit(35);
+  if (Array.isArray(data)) { chatMessages = data.reverse(); renderChatFeed(); }
 }
 
 function subscribeRealtimeChat() {
@@ -2509,8 +2064,7 @@ function subscribeRealtimeChat() {
 function renderChatFeed() {
   const box = document.getElementById('chatFeedBox');
   if (!box) return;
-  const isAdmin = Boolean(userProfile && userProfile.is_admin);
-
+  const isAdmin = isEffectiveAdmin();
   if (chatMessages.length === 0) {
     box.innerHTML = `<div style="font-size:11.5px;color:var(--text-dim);text-align:center;margin:auto;">Чат пока пуст — напиши первым!</div>`;
     return;
@@ -2522,7 +2076,7 @@ function renderChatFeed() {
       <div class="chat-msg-bubble ${m.is_system ? 'system' : ''}">
         <div class="chat-msg-head">
           <span>
-            <strong style="color:${m.is_system ? 'var(--yellow)' : m.is_admin ? '#f87171' : '#fff'};">${m.is_system ? '🤖 ЗАНОС' : '@' + m.username}</strong>
+            <strong style="color:${m.is_system ? 'var(--cyan)' : m.is_admin ? '#f43f5e' : '#fff'};">${m.is_system ? '🤖 ЗАНОС' : '@' + m.username}</strong>
             ${m.is_admin && !m.is_system ? '<span class="fb-badge" style="font-size:8.5px;padding:0 4px;">ADMIN</span>' : ''}
           </span>
           <span style="display:flex;align-items:center;gap:5px;">
@@ -2534,7 +2088,6 @@ function renderChatFeed() {
       </div>
     `;
   }).join('');
-
   box.scrollTop = box.scrollHeight;
 }
 
@@ -2543,16 +2096,14 @@ async function sendChatMessage() {
   const input = document.getElementById('chatMessageInput');
   const text = (input?.value || '').trim();
   if (!text) return;
-
   input.value = '';
   const { error } = await sb.from('chat_messages').insert({
     user_id: currentUser.id,
     username: userProfile.username,
-    is_admin: Boolean(userProfile.is_admin),
+    is_admin: isEffectiveAdmin(),
     is_system: false,
     message: text
   });
-
   if (error) showToast('❌ ' + error.message);
   else await loadChatMessages();
 }
@@ -2569,18 +2120,15 @@ async function openPlayerShowcase(targetId) {
   document.getElementById('playerShowcaseBackdrop').classList.add('open');
 
   const { data, error } = await sb.rpc('get_player_showcase', { p_target_id: targetId });
-  if (error || !data?.ok) {
-    box.innerHTML = `<div class="empty-box"><div class="empty-title">Профиль недоступен</div></div>`;
-    return;
-  }
+  if (error || !data?.ok) { box.innerHTML = `<div class="empty-box"><div class="empty-title">Профиль недоступен</div></div>`; return; }
 
   const p = data.profile;
   const best = data.best_bet;
   const recent = Array.isArray(data.recent_bets) ? data.recent_bets : [];
 
   const bestHtml = best
-    ? `<div style="background:linear-gradient(135deg,rgba(255,214,0,0.14),rgba(0,200,117,0.1));border:1px solid rgba(255,214,0,0.38);border-radius:12px;padding:12px;margin-bottom:12px;">
-         <div style="font-size:10.5px;font-weight:800;color:var(--yellow);text-transform:uppercase;">🔥 Лучший занос</div>
+    ? `<div style="background:linear-gradient(135deg,rgba(34,211,238,0.14),rgba(168,85,247,0.12));border:1px solid rgba(34,211,238,0.38);border-radius:12px;padding:12px;margin-bottom:12px;">
+         <div style="font-size:10.5px;font-weight:800;color:var(--cyan);text-transform:uppercase;">🔥 Лучший занос</div>
          <div style="font-size:17px;font-weight:900;color:var(--green);margin-top:3px;" class="num">+${formatShort(best.payout)} BC (${Number(best.total_odd || 1).toFixed(2)}x)</div>
          <div style="font-size:11.5px;color:var(--text-dim);margin-top:2px;">${(best.selections || []).map(s => s.eventTitle || s.label).join(' • ') || best.bet_type}</div>
        </div>`
@@ -2588,13 +2136,10 @@ async function openPlayerShowcase(targetId) {
 
   const recentHtml = recent.length > 0
     ? recent.map(b => {
-        const stLabel = b.status === 'won'
-          ? `<span style="color:var(--green);font-weight:800;">+${formatShort(b.payout)} BC</span>`
-          : b.status === 'pending'
-            ? `<span style="color:var(--yellow);font-weight:800;">В игре</span>`
-            : b.status === 'void'
-              ? `<span style="color:var(--text-dim);font-weight:800;">Возврат</span>`
-              : `<span style="color:var(--red);font-weight:800;">-${formatShort(b.stake)} BC</span>`;
+        const stLabel = b.status === 'won' ? `<span style="color:var(--green);font-weight:800;">+${formatShort(b.payout)} BC</span>`
+          : b.status === 'pending' ? `<span style="color:var(--cyan);font-weight:800;">В игре</span>`
+          : b.status === 'void' ? `<span style="color:var(--text-dim);font-weight:800;">Возврат</span>`
+          : `<span style="color:var(--red);font-weight:800;">-${formatShort(b.stake)} BC</span>`;
         const firstMatch = (b.selections || [])[0]?.eventTitle || (b.selections || [])[0]?.label || b.bet_type;
         return `
           <div class="promo-item-row">
@@ -2613,24 +2158,12 @@ async function openPlayerShowcase(targetId) {
       <span>👤 Профиль @${p.username}</span>
       <button class="btn btn-secondary btn-sm" onclick="closeSheet('playerShowcaseBackdrop')">✕</button>
     </div>
-
     <div class="stat-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:10px;">
-      <div class="stat-card">
-        <div class="stat-label">Баланс</div>
-        <div class="stat-val num" style="color:var(--green);font-size:15px;">${formatShort(p.balance)} BC</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Серия побед</div>
-        <div class="stat-val num" style="font-size:15px;">${p.win_streak || 0}🔥</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Оборот</div>
-        <div class="stat-val num" style="font-size:15px;">${Math.round(p.total_turnover || 0)}</div>
-      </div>
+      <div class="stat-card"><div class="stat-label">Баланс</div><div class="stat-val num" style="color:var(--green);font-size:15px;">${formatShort(p.balance)} BC</div></div>
+      <div class="stat-card"><div class="stat-label">Серия побед</div><div class="stat-val num" style="font-size:15px;">${p.win_streak || 0}🔥</div></div>
+      <div class="stat-card"><div class="stat-label">Оборот</div><div class="stat-val num" style="font-size:15px;">${Math.round(p.total_turnover || 0)}</div></div>
     </div>
-
     ${bestHtml}
-
     <div style="font-size:12px;font-weight:800;color:#fff;margin-bottom:7px;">🕒 Последние 3 ставки:</div>
     <div style="display:flex;flex-direction:column;gap:6px;">${recentHtml}</div>
   `;
@@ -2642,14 +2175,12 @@ function getStreakVisualState() {
   const now = Date.now();
   const cooldownMs = 20 * 3600 * 1000;
   const expireMs = 48 * 3600 * 1000;
-
   const isOnCooldown = lastAt > 0 && (now - lastAt) < cooldownMs;
   const isExpired = lastAt > 0 && (now - lastAt) >= expireMs;
   const effectiveStreak = isExpired ? 0 : rawStreak;
   const nextDay = isOnCooldown ? effectiveStreak : (effectiveStreak + 1);
   const nextReward = Math.min(500, Math.max(1, nextDay) * 100);
   const msLeft = isOnCooldown ? (lastAt + cooldownMs - now) : 0;
-
   return { effectiveStreak, isOnCooldown, nextDay, nextReward, msLeft };
 }
 
@@ -2661,53 +2192,32 @@ function renderDailyStreakUI() {
 
   const st = getStreakVisualState();
   badge.textContent = st.effectiveStreak > 0 ? `Серия: ${st.effectiveStreak} дн.` : 'День 1';
-
-  const days = [1, 2, 3, 4, 5];
-  grid.innerHTML = days.map((d) => {
+  grid.innerHTML = [1, 2, 3, 4, 5].map((d) => {
     const reward = d * 100;
     const label = d === 5 ? '5+ дн.' : `День ${d}`;
     let stateClass = '';
-    if (st.isOnCooldown) {
-      if (d <= Math.min(5, st.effectiveStreak)) stateClass = 'done';
-    } else {
-      if (d < Math.min(5, st.nextDay)) stateClass = 'done';
-      else if (d === Math.min(5, st.nextDay)) stateClass = 'ready';
-    }
-
+    if (st.isOnCooldown) { if (d <= Math.min(5, st.effectiveStreak)) stateClass = 'done'; }
+    else { if (d < Math.min(5, st.nextDay)) stateClass = 'done'; else if (d === Math.min(5, st.nextDay)) stateClass = 'ready'; }
     return `
       <div class="streak-day-box ${stateClass}">
         <div class="streak-day-lbl">${label}</div>
         <div class="streak-day-val num">+${reward}</div>
-        <div style="font-size:9px;color:var(--text-dim);margin-top:2px;">
-          ${stateClass === 'done' ? '✓ Получено' : stateClass === 'ready' ? '🔥 Сегодня' : 'BC'}
-        </div>
+        <div style="font-size:9px;color:var(--text-dim);margin-top:2px;">${stateClass === 'done' ? '✓ Получено' : stateClass === 'ready' ? '🔥 Сегодня' : 'BC'}</div>
       </div>
     `;
   }).join('');
 
-  if (st.isOnCooldown) {
-    btn.disabled = true;
-    btn.textContent = `⏳ Следующий бонус через ${formatCooldownLeft(st.msLeft)}`;
-  } else {
-    btn.disabled = false;
-    btn.textContent = `🎁 Забрать +${st.nextReward} BC (День ${st.nextDay})`;
-  }
+  if (st.isOnCooldown) { btn.disabled = true; btn.textContent = `⏳ Следующий бонус через ${formatCooldownLeft(st.msLeft)}`; }
+  else { btn.disabled = false; btn.textContent = `🎁 Забрать +${st.nextReward} BC (День ${st.nextDay})`; }
 }
 
 async function claimDailyStreak() {
   const btn = document.getElementById('claimStreakBtn');
   btn.disabled = true;
-
   const { data, error } = await sb.rpc('claim_daily_streak');
-  if (error || !data?.ok) {
-    showToast('⏳ ' + (data?.error || error?.message || 'Пока недоступно'));
-    await syncAllCloudData(false);
-    return;
-  }
-
+  if (error || !data?.ok) { showToast('⏳ ' + (data?.error || error?.message || 'Пока недоступно')); await syncAllCloudData(false); return; }
   await syncAllCloudData(false);
   triggerHaptic(22);
-
   document.getElementById('animBetBadge').textContent = `ЕЖЕДНЕВНЫЙ СТРИК • ДЕНЬ ${data.day}`;
   document.getElementById('animBetTitle').textContent = 'Награда за вход начислена!';
   document.getElementById('animBetStake').textContent = data.day >= 5 ? 'Максимальный бонус 500 BC/день активен' : 'Заходи завтра за следующей наградой';
@@ -2723,40 +2233,23 @@ function drawFortuneWheel() {
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
   const size = canvas.width;
-  const cx = size / 2;
-  const cy = size / 2;
-  const r = cx - 4;
+  const cx = size / 2, cy = size / 2, r = cx - 4;
   const count = WHEEL_SECTORS.length;
   const arc = (Math.PI * 2) / count;
-
   ctx.clearRect(0, 0, size, size);
 
   for (let i = 0; i < count; i++) {
     const startAngle = -Math.PI / 2 - arc / 2 + i * arc;
     const endAngle = startAngle + arc;
     const sec = WHEEL_SECTORS[i];
-
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.arc(cx, cy, r, startAngle, endAngle);
-    ctx.closePath();
-    ctx.fillStyle = sec.color;
-    ctx.fill();
-
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
-    ctx.stroke();
-
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(startAngle + arc / 2);
-    ctx.textAlign = 'right';
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, startAngle, endAngle); ctx.closePath();
+    ctx.fillStyle = sec.color; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)'; ctx.stroke();
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(startAngle + arc / 2); ctx.textAlign = 'right';
     ctx.fillStyle = sec.textColor;
     ctx.font = sec.label === '1500' ? '900 20px system-ui, sans-serif' : '800 18px system-ui, sans-serif';
     ctx.fillText(sec.label, r - 24, 6);
-    ctx.font = '700 10px system-ui, sans-serif';
-    ctx.fillStyle = 'rgba(255,255,255,0.65)';
-    ctx.fillText('BC', r - 26, 20);
+    ctx.font = '700 10px system-ui, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,0.65)'; ctx.fillText('BC', r - 26, 20);
     ctx.restore();
   }
 }
@@ -2766,21 +2259,16 @@ function renderFortuneWheelUI() {
   const btn = document.getElementById('spinWheelBtn');
   const badge = document.getElementById('wheelStatusBadge');
   if (!btn || !badge || isWheelSpinning) return;
-
   const lastAt = userProfile?.last_wheel_at ? new Date(userProfile.last_wheel_at).getTime() : 0;
   const cooldownMs = 20 * 3600 * 1000;
-  const now = Date.now();
-  const isLocked = lastAt > 0 && (now - lastAt) < cooldownMs;
-
+  const isLocked = lastAt > 0 && (Date.now() - lastAt) < cooldownMs;
   btn.disabled = false;
   if (isLocked) {
-    const leftText = formatCooldownLeft(lastAt + cooldownMs - now);
-    badge.textContent = `КД ${leftText}`;
-    badge.style.color = 'var(--text-dim)';
+    const leftText = formatCooldownLeft(lastAt + cooldownMs - Date.now());
+    badge.textContent = `КД ${leftText}`; badge.style.color = 'var(--text-dim)';
     btn.textContent = `🎰 Крутить колесо (бонус через ${leftText})`;
   } else {
-    badge.textContent = 'Доступно';
-    badge.style.color = 'var(--yellow)';
+    badge.textContent = 'Доступно'; badge.style.color = 'var(--cyan)';
     btn.textContent = '🎰 Крутить колесо';
   }
 }
@@ -2790,16 +2278,11 @@ async function spinFortuneWheel() {
   const btn = document.getElementById('spinWheelBtn');
   const canvas = document.getElementById('fortuneWheelCanvas');
   const rim = document.getElementById('wheelOuterRim');
-
-  isWheelSpinning = true;
-  btn.disabled = true;
-  btn.textContent = '🎰 Крутим барабан...';
+  isWheelSpinning = true; btn.disabled = true; btn.textContent = '🎰 Крутим барабан...';
 
   const { data, error } = await sb.rpc('spin_daily_wheel');
   const canClaimReward = !error && Boolean(data?.ok);
-  const targetSector = canClaimReward
-    ? (Number(data.sector) || 0)
-    : Math.floor(Math.random() * WHEEL_SECTORS.length);
+  const targetSector = canClaimReward ? (Number(data.sector) || 0) : Math.floor(Math.random() * WHEEL_SECTORS.length);
 
   const sectorAngle = 360 / WHEEL_SECTORS.length;
   const targetOffset = (360 - targetSector * sectorAngle) % 360;
@@ -2816,10 +2299,8 @@ async function spinFortuneWheel() {
     rim.classList.remove('spinning-glow');
     isWheelSpinning = false;
     triggerHaptic(22);
-
     await syncAllCloudData(false);
     renderFortuneWheelUI();
-
     if (canClaimReward) {
       document.getElementById('animBetBadge').textContent = data.reward >= 1500 ? '🔥 ДЖЕКПОТ КОЛЕСА УДАЧИ!' : '🎡 ВЫИГРЫШ В КОЛЕСЕ';
       document.getElementById('animBetTitle').textContent = `Выпал сектор ${data.reward} BC!`;
@@ -2831,7 +2312,7 @@ async function spinFortuneWheel() {
       setTimeout(() => ov.classList.remove('active'), 2200);
     } else {
       const landed = WHEEL_SECTORS[targetSector]?.label || '100';
-      showToast(`🎡 Выпало ${landed} BC • Награда на КД (тестовый прокрут)`);
+      showToast(`🎡 Выпало ${landed} BC • Награда на КД`);
     }
   }, 4300);
 }
@@ -2839,25 +2320,12 @@ async function spinFortuneWheel() {
 async function redeemPromoCode(overrideCode = null) {
   const input = document.getElementById('promoCodeInput');
   const raw = String(overrideCode ?? input?.value ?? '').trim().toUpperCase();
-  if (!raw) {
-    showToast('Введи промокод');
-    return;
-  }
-
+  if (!raw) { showToast('Введи промокод'); return; }
   const btn = document.getElementById('redeemPromoBtn');
   if (btn) btn.disabled = true;
-
   try {
-    const { data, error } = await sb.rpc('redeem_promo', {
-      p_user_id: currentUser.id,
-      p_code: raw
-    });
-
-    if (error || !data || !data.ok) {
-      showToast('⚠️ ' + (data?.error || error?.message || 'Не удалось активировать промокод'));
-      return;
-    }
-
+    const { data, error } = await sb.rpc('redeem_promo', { p_user_id: currentUser.id, p_code: raw });
+    if (error || !data || !data.ok) { showToast('⚠️ ' + (data?.error || error?.message || 'Не удалось активировать промокод')); return; }
     if (input) input.value = '';
     await syncAllCloudData(false);
     triggerHaptic(18);
@@ -2867,46 +2335,23 @@ async function redeemPromoCode(overrideCode = null) {
   }
 }
 
-function openPromoInfoModal() {
-  document.getElementById('promoInfoSheetBackdrop').classList.add('open');
-}
+function openPromoInfoModal() { document.getElementById('promoInfoSheetBackdrop').classList.add('open'); }
 
 async function createAdminPromo() {
-  if (!userProfile || !userProfile.is_admin) return;
+  if (!isEffectiveAdmin()) return;
   const code = document.getElementById('admPromoCode').value.trim().toUpperCase();
   const reward = Number(document.getElementById('admPromoReward').value);
   const maxUsesRaw = document.getElementById('admPromoMaxUses').value.trim();
   const expiresRaw = document.getElementById('admPromoExpires').value;
-
-  if (!code || code.length < 2) {
-    showToast('Введи название промокода');
-    return;
-  }
-  if (!Number.isFinite(reward) || reward <= 0) {
-    showToast('Укажи сумму бонуса в ФР');
-    return;
-  }
-
+  if (!code || code.length < 2) { showToast('Введи название промокода'); return; }
+  if (!Number.isFinite(reward) || reward <= 0) { showToast('Укажи сумму бонуса в ФР'); return; }
   const maxUses = maxUsesRaw ? Math.max(1, parseInt(maxUsesRaw, 10)) : null;
   const expiresAt = expiresRaw ? new Date(expiresRaw).toISOString() : null;
-
   const btn = document.getElementById('createPromoBtn');
   btn.disabled = true;
-
-  const { error } = await sb.rpc('admin_create_promo', {
-    p_code: code,
-    p_reward: reward,
-    p_max_uses: maxUses,
-    p_expires_at: expiresAt
-  });
-
+  const { error } = await sb.rpc('admin_create_promo', { p_code: code, p_reward: reward, p_max_uses: maxUses, p_expires_at: expiresAt });
   btn.disabled = false;
-
-  if (error) {
-    showToast('❌ ' + error.message);
-    return;
-  }
-
+  if (error) { showToast('❌ ' + error.message); return; }
   document.getElementById('admPromoCode').value = '';
   document.getElementById('admPromoReward').value = '';
   document.getElementById('admPromoMaxUses').value = '';
@@ -2916,52 +2361,29 @@ async function createAdminPromo() {
 }
 
 async function deleteAdminPromo(promoId, code) {
-  if (!userProfile?.is_admin) return;
+  if (!isEffectiveAdmin()) return;
   if (!confirm(`Удалить промокод ${code}?`)) return;
   const { data, error } = await sb.rpc('admin_delete_promo', { p_promo_id: promoId });
-  if (error || !data?.ok) {
-    showToast('❌ ' + (data?.error || error?.message || 'Ошибка удаления'));
-    return;
-  }
+  if (error || !data?.ok) { showToast('❌ ' + (data?.error || error?.message || 'Ошибка удаления')); return; }
   showToast(`🗑 Промокод ${code} удалён`);
   loadAdminPromos();
 }
 
 async function loadAdminPromos() {
   const container = document.getElementById('adminPromoList');
-  if (!container || !userProfile?.is_admin) return;
-
-  const { data, error } = await sb
-    .from('promocodes')
-    .select('*')
-    .order('created_at', { ascending: false })
-    .limit(30);
-
-  if (error || !data) {
-    container.innerHTML = `<div style="font-size:12px;color:var(--text-dim);">Не удалось загрузить список промокодов</div>`;
-    return;
-  }
-
-  if (data.length === 0) {
-    container.innerHTML = `<div style="font-size:12px;color:var(--text-dim);">Промокодов пока нет</div>`;
-    return;
-  }
-
+  if (!container || !isEffectiveAdmin()) return;
+  const { data, error } = await sb.from('promocodes').select('*').order('created_at', { ascending: false }).limit(30);
+  if (error || !data) { container.innerHTML = `<div style="font-size:12px;color:var(--text-dim);">Не удалось загрузить список</div>`; return; }
+  if (data.length === 0) { container.innerHTML = `<div style="font-size:12px;color:var(--text-dim);">Промокодов пока нет</div>`; return; }
   container.innerHTML = data.map((p) => {
     const usesText = p.max_uses ? `${p.used_count || 0} / ${p.max_uses} акт.` : `${p.used_count || 0} / ∞ акт.`;
     const expText = p.expires_at ? `до ${new Date(p.expires_at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : 'бессрочно';
     const safeCode = String(p.code || '').replace(/'/g, "\\'");
-
     return `
       <div class="promo-item-row">
         <div style="min-width:0;flex:1;">
-          <div>
-            <strong style="color:#fff;font-family:monospace;">${p.code}</strong>
-            <span style="color:var(--yellow);font-weight:800;margin-left:6px;" class="num">+${p.reward} ФР</span>
-          </div>
-          <div style="font-size:11px;color:var(--text-dim);margin-top:2px;" class="num">
-            ${usesText} • ${expText}
-          </div>
+          <div><strong style="color:#fff;font-family:monospace;">${p.code}</strong> <span style="color:var(--cyan);font-weight:800;margin-left:6px;" class="num">+${p.reward} ФР</span></div>
+          <div style="font-size:11px;color:var(--text-dim);margin-top:2px;" class="num">${usesText} • ${expText}</div>
         </div>
         <button class="btn btn-danger btn-sm" onclick="deleteAdminPromo('${p.id}', '${safeCode}')">🗑 Удалить</button>
       </div>
@@ -2969,44 +2391,23 @@ async function loadAdminPromos() {
   }).join('');
 }
 
-function openCreateModal() {
-  if (!userProfile || !userProfile.is_admin) return;
-  document.getElementById('createSheetBackdrop').classList.add('open');
-}
+function openCreateModal() { if (isEffectiveAdmin()) document.getElementById('createSheetBackdrop').classList.add('open'); }
 
 async function createManualEventCloud() {
   const title = document.getElementById('cTitle').value.trim();
-  if (!title) {
-    showToast('Введи название матча');
-    return;
-  }
+  if (!title) { showToast('Введи название матча'); return; }
   const category = document.getElementById('cCategory').value;
   const format = document.getElementById('cFormat').value;
   const tournament = document.getElementById('cTournament').value.trim() || 'Турнир';
   const mins = Math.max(1, Number(document.getElementById('cStartMins').value) || 30);
-
   const outcomes = [
     { name: document.getElementById('cOut1Name').value.trim() || 'П1', odd: Math.max(1.01, Number(document.getElementById('cOut1Odd').value) || 1.85) },
     { name: document.getElementById('cOut2Name').value.trim() || 'П2', odd: Math.max(1.01, Number(document.getElementById('cOut2Odd').value) || 1.95) }
   ];
-
-  const payload = [{
-    id: 'ev_' + Date.now(),
-    title,
-    category,
-    tournament,
-    format,
-    start_time: new Date(Date.now() + mins * 60000).toISOString(),
-    outcomes,
-    extra_markets: []
-  }];
-
-  const { error } = await sb.rpc('admin_upsert_events', { p_events: payload });
-  if (error) {
-    showToast('❌ ' + error.message);
-    return;
-  }
-
+  const { error } = await sb.rpc('admin_upsert_events', {
+    p_events: [{ id: 'ev_' + Date.now(), title, category, tournament, format, start_time: new Date(Date.now() + mins * 60000).toISOString(), outcomes, extra_markets: [] }]
+  });
+  if (error) { showToast('❌ ' + error.message); return; }
   document.getElementById('cTitle').value = '';
   closeSheet('createSheetBackdrop');
   await syncAllCloudData(false);
@@ -3014,70 +2415,48 @@ async function createManualEventCloud() {
 }
 
 async function pasteFromClipboard() {
-  try {
-    const text = await navigator.clipboard.readText();
-    document.getElementById('jsonImportInput').value = text;
-    showToast('📋 Код вставлен');
-  } catch (e) {
-    showToast('Вставь код вручную');
-  }
+  try { document.getElementById('jsonImportInput').value = await navigator.clipboard.readText(); showToast('📋 Код вставлен'); }
+  catch (e) { showToast('Вставь код вручную'); }
 }
 
 async function importJsonEventsCloud() {
   const raw = document.getElementById('jsonImportInput').value.trim();
   if (!raw) return;
-
   try {
     const parsed = JSON.parse(raw);
     const items = Array.isArray(parsed) ? parsed : [parsed];
-    const payload = items.map((item, idx) => {
-      const cat = SPORTS.includes(item.category) && item.category !== 'Все' ? item.category : 'CS2';
-      const fmt = ['BO1', 'BO3', 'BO5', 'Матч'].includes(item.format) ? item.format : 'BO3';
-      const outs = (item.outcomes || []).map(o => ({
-        name: String(o.name || o.label || 'Исход'),
-        odd: Math.max(1.01, Number(o.odd || o.odds || 1.85))
-      }));
-      return {
-        id: item.id || ('ev_' + Date.now() + '_' + idx),
-        title: String(item.title),
-        category: cat,
-        tournament: String(item.tournament || 'Импорт линии'),
-        format: fmt,
-        start_time: item.startTime ? new Date(item.startTime).toISOString() : new Date(Date.now() + 3600000).toISOString(),
-        outcomes: outs,
-        extra_markets: Array.isArray(item.extraMarkets) ? item.extraMarkets : []
-      };
-    });
-
+    const payload = items.map((item, idx) => ({
+      id: item.id || ('ev_' + Date.now() + '_' + idx),
+      title: String(item.title),
+      category: SPORTS.includes(item.category) && item.category !== 'Все' ? item.category : 'CS2',
+      tournament: String(item.tournament || 'Импорт линии'),
+      format: ['BO1', 'BO3', 'BO5', 'Матч'].includes(item.format) ? item.format : 'BO3',
+      start_time: item.startTime ? new Date(item.startTime).toISOString() : new Date(Date.now() + 3600000).toISOString(),
+      outcomes: (item.outcomes || []).map(o => ({ name: String(o.name || o.label || 'Исход'), odd: Math.max(1.01, Number(o.odd || o.odds || 1.85)) })),
+      extra_markets: Array.isArray(item.extraMarkets) ? item.extraMarkets : []
+    }));
     const { error } = await sb.rpc('admin_upsert_events', { p_events: payload });
     if (error) throw error;
-
     document.getElementById('jsonImportInput').value = '';
     closeSheet('createSheetBackdrop');
     await syncAllCloudData(false);
     showToast(`✅ Опубликовано матчей: ${payload.length}`);
-  } catch (e) {
-    showToast('❌ Ошибка JSON: ' + e.message);
-  }
+  } catch (e) { showToast('❌ Ошибка JSON: ' + e.message); }
 }
 
 async function adminSettleMatch(eventId, winnerIndex) {
   const ev = cloudEvents.find(e => e.id === eventId);
+  const stats = getRealBetsStatsForEvent(eventId);
   const outName = winnerIndex >= 0 && ev?.outcomes?.[winnerIndex]?.name ? ev.outcomes[winnerIndex].name : null;
   const label = winnerIndex === -1 ? 'Возврат' : `Победа ${outName || (winnerIndex === 0 ? 'П1' : 'П2')}`;
-  if (!confirm(`Закрыть матч и рассчитать всем игрокам: ${label}?`)) return;
+  const warnText = stats.count > 0
+    ? `\n⚠️ ВНИМАНИЕ: На матче ${stats.count} ставок игроков на сумму ${formatShort(stats.totalStake)} BC!`
+    : '\n✅ Ставок реальных игроков на этом матче нет.';
 
-  const { data, error } = await sb.rpc('admin_settle_event', {
-    p_event_id: eventId,
-    p_winner_index: winnerIndex,
-    p_score: ''
-  });
+  if (!confirm(`Закрыть матч (${label})?${warnText}`)) return;
 
-  if (error) {
-    showToast('❌ ' + error.message);
-    return;
-  }
-
+  const { data, error } = await sb.rpc('admin_settle_event', { p_event_id: eventId, p_winner_index: winnerIndex, p_score: '' });
+  if (error) { showToast('❌ ' + error.message); return; }
   await syncAllCloudData(false);
   showToast(`✅ Матч рассчитан! Обновлено ставок: ${data?.settled || 0}`);
 }
@@ -3087,17 +2466,14 @@ function renderHeader() {
   document.getElementById('headerBalance').textContent = formatCoins(userProfile.balance);
   document.getElementById('headerFreebets').textContent = Math.round(userProfile.freebet_balance);
   document.getElementById('headerUserLabel').textContent = `@${userProfile.username}`;
-  document.getElementById('pcClockDisplay').textContent = `@${userProfile.username} • Cloud`;
+  const nameEl = document.getElementById('cloudPillName');
+  if (nameEl) nameEl.textContent = `@${userProfile.username}`;
 
   const pendingCount = cloudBets.filter(b => b.status === 'pending').length;
   document.getElementById('sideBetsBadge').textContent = pendingCount;
   const mobBadge = document.getElementById('mobBetsBadge');
-  if (pendingCount > 0) {
-    mobBadge.textContent = pendingCount;
-    mobBadge.classList.remove('hidden');
-  } else {
-    mobBadge.classList.add('hidden');
-  }
+  if (pendingCount > 0) { mobBadge.textContent = pendingCount; mobBadge.classList.remove('hidden'); }
+  else { mobBadge.classList.add('hidden'); }
 }
 
 function getEffectiveEventStatus(ev) {
@@ -3125,8 +2501,7 @@ function formatDuration(ms) {
 function renderFilterBar() {
   document.getElementById('pcSportFilterBar').innerHTML = SPORTS.map(sp => `
     <button class="sport-side-btn ${filterSport === sp ? 'active' : ''}" onclick="setSportFilter('${sp}')">
-      <span>${sp}</span>
-      ${filterSport === sp ? '<span>•</span>' : ''}
+      <span>${sp}</span>${filterSport === sp ? '<span>•</span>' : ''}
     </button>
   `).join('');
 
@@ -3135,16 +2510,8 @@ function renderFilterBar() {
   `).join('');
 }
 
-function setSportFilter(sp) {
-  filterSport = sp;
-  filterTournament = 'all';
-  renderEventsTab();
-}
-
-function setTournamentFilter(val) {
-  filterTournament = val;
-  renderEventsTab();
-}
+function setSportFilter(sp) { filterSport = sp; filterTournament = 'all'; renderEventsTab(); }
+function setTournamentFilter(val) { filterTournament = val; renderEventsTab(); }
 
 function onLineSearch(val) {
   lineSearchQuery = String(val || '').trim().toLowerCase();
@@ -3154,21 +2521,16 @@ function onLineSearch(val) {
   document.getElementById('mobSearchClear').style.display = lineSearchQuery ? 'block' : 'none';
   renderEventsTab();
 }
-
-function clearLineSearch() {
-  onLineSearch('');
-}
+function clearLineSearch() { onLineSearch(''); }
 
 function setSubMode(mode) {
   subMode = mode;
   document.getElementById('subBtnPrematch').classList.toggle('active', mode === 'prematch');
   document.getElementById('subBtnLive').classList.toggle('active', mode === 'live');
   document.getElementById('subBtnNardy').classList.toggle('active', mode === 'nardy');
-
   document.getElementById('liveSubTabsBar').classList.toggle('hidden', mode !== 'live');
   document.getElementById('lineLiveWrapper').classList.toggle('hidden', mode === 'nardy');
   document.getElementById('nardyWrapper').classList.toggle('hidden', mode !== 'nardy');
-
   if (mode === 'nardy') renderNardyTab();
   else renderEventsTab();
 }
@@ -3186,15 +2548,14 @@ function isSelectedInCoupon(eventId, marketId, outcomeIndex) {
 
 function renderEventsTab() {
   renderFilterBar();
-  const isAdmin = Boolean(userProfile && userProfile.is_admin);
+  const isAdmin = isEffectiveAdmin();
   const allowedEvents = cloudEvents.filter(e => isEventAllowedByBookmaker(e, isAdmin));
 
   const prematchList = allowedEvents.filter(e => getEffectiveEventStatus(e) === 'prematch');
   const liveNowList = allowedEvents.filter(e => getEffectiveEventStatus(e) === 'live');
   const finished24List = allowedEvents.filter(e => {
     if (getEffectiveEventStatus(e) !== 'finished') return false;
-    const refTime = e.settled_at || e.start_time;
-    return isWithin24Hours(refTime);
+    return isWithin24Hours(e.settled_at || e.start_time);
   });
 
   document.getElementById('countPrematch').textContent = prematchList.length;
@@ -3205,19 +2566,11 @@ function renderEventsTab() {
 
   if (subMode === 'nardy') return;
 
-  const sourceList = subMode === 'prematch'
-    ? prematchList
-    : (liveSubTab === 'finished24' ? finished24List : liveNowList);
-
+  const sourceList = subMode === 'prematch' ? prematchList : (liveSubTab === 'finished24' ? finished24List : liveNowList);
   const tourneySel = document.getElementById('tournamentSelectFilter');
   if (tourneySel) {
-    const uniqueT = [...new Set(sourceList
-      .filter(e => filterSport === 'Все' || e.category === filterSport)
-      .map(e => e.tournament || 'Турнир')
-    )].sort();
-
+    const uniqueT = [...new Set(sourceList.filter(e => filterSport === 'Все' || e.category === filterSport).map(e => e.tournament || 'Турнир'))].sort();
     if (filterTournament !== 'all' && !uniqueT.includes(filterTournament)) filterTournament = 'all';
-
     tourneySel.innerHTML = `<option value="all">Все турниры (${uniqueT.length})</option>` +
       uniqueT.map(t => `<option value="${t.replace(/"/g, '&quot;')}" ${filterTournament === t ? 'selected' : ''}>${t}</option>`).join('');
   }
@@ -3225,21 +2578,13 @@ function renderEventsTab() {
   const filtered = sourceList.filter(ev => {
     if (filterSport !== 'Все' && ev.category !== filterSport) return false;
     if (filterTournament !== 'all' && (ev.tournament || 'Турнир') !== filterTournament) return false;
-    if (lineSearchQuery) {
-      const hay = `${ev.title} ${ev.tournament}`.toLowerCase();
-      if (!hay.includes(lineSearchQuery)) return false;
-    }
+    if (lineSearchQuery && !`${ev.title} ${ev.tournament}`.toLowerCase().includes(lineSearchQuery)) return false;
     return true;
   });
 
   const container = document.getElementById('eventsContainer');
   if (filtered.length === 0) {
-    container.innerHTML = `
-      <div class="empty-box">
-        <div class="empty-title">${subMode === 'prematch' ? 'В линии пока нет матчей' : (liveSubTab === 'finished24' ? 'За последние 24 часа завершённых матчей нет' : 'Сейчас нет матчей в Лайве')}</div>
-        <div class="empty-desc">Проверь выбранную дисциплину, турнир или включённые источники БК.</div>
-      </div>
-    `;
+    container.innerHTML = `<div class="empty-box"><div class="empty-title">Матчей пока нет</div><div class="empty-desc">Проверь выбранную дисциплину, турнир или источники БК.</div></div>`;
     return;
   }
 
@@ -3264,7 +2609,7 @@ function renderEventsTab() {
             <div class="match-title">${ev.title}</div>
           </div>
           <div style="font-size:11.5px;color:var(--text-dim);" class="num">
-            Исходный кэф: <strong style="color:var(--yellow);">${oddsSummary || '—'}</strong>
+            Исходный кэф: <strong style="color:var(--cyan);">${oddsSummary || '—'}</strong>
           </div>
         </div>
       `;
@@ -3309,13 +2654,13 @@ function renderMatchCard(ev, mode, isAdmin) {
   const outcomes = Array.isArray(ev.outcomes) ? ev.outcomes : [];
   const extrasCount = Array.isArray(ev.extra_markets) ? ev.extra_markets.length : 0;
   const bkSrc = getEventBookmaker(ev);
+  const realBets = isAdmin ? getRealBetsStatsForEvent(ev.id) : null;
 
   let probBarHtml = '';
   if (outcomes.length >= 2) {
     const o1 = Number(outcomes[0].odd || 1.85);
     const o2 = Number(outcomes[outcomes.length - 1].odd || 1.85);
-    const p1 = 1 / o1;
-    const p2 = 1 / o2;
+    const p1 = 1 / o1, p2 = 1 / o2;
     const p1Pct = Math.round((p1 / (p1 + p2)) * 100);
     probBarHtml = `
       <div class="prob-strip-wrap">
@@ -3350,18 +2695,14 @@ function renderMatchCard(ev, mode, isAdmin) {
         ${probBarHtml}
       </div>
 
-      ${extrasCount > 0 ? `
-        <button class="extra-pill desktop-extra-btn" onclick="openMatchSheet('${ev.id}')">+${extrasCount} рынков</button>
-      ` : '<div></div>'}
+      ${extrasCount > 0 ? `<button class="extra-pill desktop-extra-btn" onclick="openMatchSheet('${ev.id}')">+${extrasCount} рынков</button>` : '<div></div>'}
 
       <div>
         <div class="outcomes-grid">
           ${outcomes.map((out, idx) => {
             const selected = isSelectedInCoupon(ev.id, 'main', idx);
             return `
-              <button class="odd-btn ${selected ? 'selected' : ''}"
-                ${isLocked ? 'disabled' : ''}
-                onclick="toggleSelection('${ev.id}', 'main', ${idx})">
+              <button class="odd-btn ${selected ? 'selected' : ''}" ${isLocked ? 'disabled' : ''} onclick="toggleSelection('${ev.id}', 'main', ${idx})">
                 <span class="odd-name">${out.name}</span>
                 <span class="odd-val num">${Number(out.odd || 1.85).toFixed(2)}</span>
               </button>
@@ -3371,12 +2712,21 @@ function renderMatchCard(ev, mode, isAdmin) {
 
         ${isAdmin ? `
           <div class="admin-settle-bar">
-            <span style="font-size:10.5px;color:var(--yellow);font-weight:800;">👑 Итог:</span>
-            <div style="display:flex;gap:4px;">
-              ${outcomes.map((out, idx) => `
-                <button class="btn btn-primary btn-sm" onclick="adminSettleMatch('${ev.id}', ${idx})">${out.name}</button>
-              `).join('')}
-              <button class="btn btn-secondary btn-sm" onclick="adminSettleMatch('${ev.id}', -1)">Возврат</button>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+              ${realBets.count > 0
+                ? `<span class="real-bets-pill hot num">💰 Реальные ставки: ${realBets.count} шт. (${formatShort(realBets.totalStake)} BC • ${realBets.usersCount} чел.)</span>`
+                : `<span class="real-bets-pill safe">✅ Ставок людей нет (0 BC)</span>`
+              }
+              <button class="btn btn-danger btn-sm" style="padding:3px 7px;" onclick="adminHideEvent('${ev.id}')" title="Скрыть матч">🗑</button>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+              <span style="font-size:10.5px;color:var(--cyan);font-weight:800;">👑 Закрыть:</span>
+              <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                ${outcomes.map((out, idx) => `
+                  <button class="btn btn-primary btn-sm" onclick="adminSettleMatch('${ev.id}', ${idx})">${out.name}</button>
+                `).join('')}
+                <button class="btn btn-secondary btn-sm" onclick="adminSettleMatch('${ev.id}', -1)">Возврат</button>
+              </div>
             </div>
           </div>
         ` : ''}
@@ -3421,92 +2771,52 @@ function openMatchSheet(eventId) {
       </div>
     `).join('')}
   `;
-
   document.getElementById('matchSheetBackdrop').classList.add('open');
 }
 
 function toggleSelection(eventId, marketId, outcomeIndex) {
   const ev = cloudEvents.find(e => e.id === eventId);
-  if (!ev || getEffectiveEventStatus(ev) !== 'prematch') {
-    showToast('🔒 Приём ставок на этот матч уже закрыт');
-    return;
-  }
-
+  if (!ev || getEffectiveEventStatus(ev) !== 'prematch') { showToast('🔒 Приём ставок на этот матч уже закрыт'); return; }
   triggerHaptic(10);
   const existingIdx = coupon.findIndex(c => c.eventId === eventId && c.marketId === marketId && c.outcomeIndex === outcomeIndex);
-  if (existingIdx !== -1) {
-    coupon.splice(existingIdx, 1);
-  } else {
+  if (existingIdx !== -1) { coupon.splice(existingIdx, 1); }
+  else {
     coupon = coupon.filter(c => c.eventId !== eventId);
     let outcomeObj, marketName;
-    if (marketId === 'main') {
-      outcomeObj = ev.outcomes[outcomeIndex];
-      marketName = 'Основной исход';
-    } else {
+    if (marketId === 'main') { outcomeObj = ev.outcomes[outcomeIndex]; marketName = 'Основной исход'; }
+    else {
       const mkt = (ev.extra_markets || []).find(m => m.id === marketId);
       if (!mkt) return;
-      outcomeObj = mkt.outcomes[outcomeIndex];
-      marketName = mkt.name;
+      outcomeObj = mkt.outcomes[outcomeIndex]; marketName = mkt.name;
     }
     coupon.push({
-      eventId: ev.id,
-      eventTitle: ev.title,
-      category: ev.category || 'Спорт',
-      marketId,
-      marketName,
-      outcomeIndex,
-      outcomeName: outcomeObj.name,
-      odd: Number(outcomeObj.odd || 1.85)
+      eventId: ev.id, eventTitle: ev.title, category: ev.category || 'Спорт',
+      marketId, marketName, outcomeIndex, outcomeName: outcomeObj.name, odd: Number(outcomeObj.odd || 1.85)
     });
   }
-
   renderCouponUI();
   renderEventsTab();
   if (document.getElementById('matchSheetBackdrop').classList.contains('open')) openMatchSheet(eventId);
 }
 
-function openMobileCoupon() {
-  if (coupon.length === 0) return;
-  document.getElementById('couponWrapper').classList.add('open');
-  renderCouponUI();
-}
-
-function closeCouponOnBackdrop(e) {
-  if (window.innerWidth < 1024 && e.target.id === 'couponWrapper') {
-    document.getElementById('couponWrapper').classList.remove('open');
-  }
-}
+function openMobileCoupon() { if (coupon.length > 0) { document.getElementById('couponWrapper').classList.add('open'); renderCouponUI(); } }
+function closeCouponOnBackdrop(e) { if (window.innerWidth < 1024 && e.target.id === 'couponWrapper') document.getElementById('couponWrapper').classList.remove('open'); }
 
 function setCouponWallet(w) {
-  if (w === 'freebet' && Number(userProfile?.freebet_balance || 0) <= 0) {
-    showToast('У тебя пока 0 ФР');
-    return;
-  }
+  if (w === 'freebet' && Number(userProfile?.freebet_balance || 0) <= 0) { showToast('У тебя пока 0 ФР'); return; }
   couponWallet = w;
-  document.getElementById('stakeInput').value = w === 'freebet'
-    ? Math.round(userProfile.freebet_balance)
-    : Math.min(100, Math.round(userProfile.balance));
+  document.getElementById('stakeInput').value = w === 'freebet' ? Math.round(userProfile.freebet_balance) : Math.min(100, Math.round(userProfile.balance));
   renderCouponUI();
 }
-
-function clearCoupon() {
-  coupon = [];
-  document.getElementById('couponWrapper').classList.remove('open');
-  renderCouponUI();
-  renderEventsTab();
-}
-
+function clearCoupon() { coupon = []; document.getElementById('couponWrapper').classList.remove('open'); renderCouponUI(); renderEventsTab(); }
 function setStakeFixed(val) {
   const maxAvail = couponWallet === 'freebet' ? Number(userProfile?.freebet_balance || 0) : Number(userProfile?.balance || 0);
   document.getElementById('stakeInput').value = Math.min(maxAvail, val);
   renderCouponUI();
 }
-
 function setStakePct(pct) {
   const maxAvail = couponWallet === 'freebet' ? Number(userProfile?.freebet_balance || 0) : Number(userProfile?.balance || 0);
-  document.getElementById('stakeInput').value = couponWallet === 'freebet'
-    ? Math.max(1, Math.round(maxAvail * pct))
-    : Math.max(1, Number((maxAvail * pct).toFixed(2)));
+  document.getElementById('stakeInput').value = couponWallet === 'freebet' ? Math.max(1, Math.round(maxAvail * pct)) : Math.max(1, Number((maxAvail * pct).toFixed(2)));
   renderCouponUI();
 }
 
@@ -3555,7 +2865,7 @@ function renderCouponUI() {
         <div style="font-size:12.5px;font-weight:700;">${item.outcomeName} <span style="font-size:10.5px;color:var(--text-dim);">(${item.marketName})</span></div>
       </div>
       <div style="display:flex;align-items:center;gap:7px;flex-shrink:0;">
-        <strong class="num" style="color:var(--yellow);">${item.odd.toFixed(2)}</strong>
+        <strong class="num" style="color:var(--cyan);">${item.odd.toFixed(2)}</strong>
         <button class="btn btn-danger btn-sm" style="padding:3px 7px;" onclick="coupon.splice(${i},1);renderCouponUI();renderEventsTab();">✕</button>
       </div>
     </div>
@@ -3566,20 +2876,10 @@ function renderCouponUI() {
   oddEl.textContent = `${typeLabel} • ${totalOdd.toFixed(2)}x`;
 
   const placeBtn = document.getElementById('placeBetBtn');
-  if (isFb && totalOdd > 2.99) {
-    oddEl.style.color = 'var(--red)';
-    placeBtn.disabled = true;
-    placeBtn.textContent = '⚠️ Макс. кэф для ФР — 2.99x';
-  } else {
-    oddEl.style.color = '#fff';
-    placeBtn.disabled = false;
-    placeBtn.textContent = isFb ? 'Поставить фрибет' : 'Заключить пари';
-  }
+  if (isFb && totalOdd > 2.99) { oddEl.style.color = 'var(--red)'; placeBtn.disabled = true; placeBtn.textContent = '⚠️ Макс. кэф для ФР — 2.99x'; }
+  else { oddEl.style.color = '#fff'; placeBtn.disabled = false; placeBtn.textContent = isFb ? 'Поставить фрибет' : 'Заключить пари'; }
 
-  const netWin = isFb
-    ? Math.max(0, stake * (totalOdd - 1) * 0.95)
-    : stake + stake * (totalOdd - 1) * 0.95;
-
+  const netWin = isFb ? Math.max(0, stake * (totalOdd - 1) * 0.95) : stake + stake * (totalOdd - 1) * 0.95;
   document.getElementById('cpPotentialWin').textContent = `${isFb ? '+' : ''}${netWin.toFixed(2)} BC`;
 }
 
@@ -3592,25 +2892,12 @@ async function placeBet() {
 
   const btn = document.getElementById('placeBetBtn');
   btn.disabled = true;
-
-  const { error } = await sb.rpc('place_bet_secure', {
-    p_selections: coupon,
-    p_stake: stake,
-    p_is_freebet: isFb
-  });
-
+  const { error } = await sb.rpc('place_bet_secure', { p_selections: coupon, p_stake: stake, p_is_freebet: isFb });
   btn.disabled = false;
 
-  if (error) {
-    showToast('❌ ' + error.message);
-    await syncAllCloudData(false);
-    return;
-  }
+  if (error) { showToast('❌ ' + error.message); await syncAllCloudData(false); return; }
 
-  const winText = isFb
-    ? `+${(stake * (totalOdd - 1) * 0.95).toFixed(2)} BC`
-    : `${(stake + stake * (totalOdd - 1) * 0.95).toFixed(2)} BC`;
-
+  const winText = isFb ? `+${(stake * (totalOdd - 1) * 0.95).toFixed(2)} BC` : `${(stake + stake * (totalOdd - 1) * 0.95).toFixed(2)} BC`;
   coupon = [];
   document.getElementById('couponWrapper').classList.remove('open');
   await syncAllCloudData(false);
@@ -3626,6 +2913,7 @@ async function placeBet() {
   setTimeout(() => ov.classList.remove('active'), 1750);
 }
 
+/* Нарды */
 function renderDiePips(containerId, faceVal) {
   const box = document.getElementById(containerId);
   if (!box) return;
@@ -3635,9 +2923,7 @@ function renderDiePips(containerId, faceVal) {
   for (let i = 0; i < 9; i++) html += `<span class="pip ${active.includes(i) ? 'on' : ''}"></span>`;
   box.innerHTML = html;
 }
-
 function isNardyPickSelected(id) { return nardyPicks.some(p => p.id === id); }
-
 function toggleNardyPick(id, label, odd) {
   if (isNardyRolling) return;
   triggerHaptic(10);
@@ -3646,29 +2932,16 @@ function toggleNardyPick(id, label, odd) {
   else nardyPicks.push({ id, label, odd: Number(odd), stake: nardyChip });
   renderNardyTab();
 }
-
 function selectNardyChip(val) {
   nardyChip = val;
-  document.querySelectorAll('#nardyChipsRow .chip-btn').forEach(btn => {
-    btn.classList.toggle('active', Number(btn.textContent) === val);
-  });
+  document.querySelectorAll('#nardyChipsRow .chip-btn').forEach(btn => btn.classList.toggle('active', Number(btn.textContent) === val));
 }
-
 function nardyUndoPick() { if (!isNardyRolling && nardyPicks.length > 0) { nardyPicks.pop(); renderNardyTab(); } }
 function nardyClearPicks() { if (!isNardyRolling) { nardyPicks = []; renderNardyTab(); } }
-function nardyRepeatLast() {
-  if (!isNardyRolling && nardyLastRoundPicks.length > 0) {
-    nardyPicks = JSON.parse(JSON.stringify(nardyLastRoundPicks));
-    renderNardyTab();
-  }
-}
+function nardyRepeatLast() { if (!isNardyRolling && nardyLastRoundPicks.length > 0) { nardyPicks = JSON.parse(JSON.stringify(nardyLastRoundPicks)); renderNardyTab(); } }
 function nardyDoubleChip() {
-  if (nardyPicks.length > 0) {
-    nardyPicks.forEach(p => { p.stake = Number((p.stake * 2).toFixed(2)); });
-    renderNardyTab();
-  } else {
-    selectNardyChip(Math.min(2500, nardyChip * 2));
-  }
+  if (nardyPicks.length > 0) { nardyPicks.forEach(p => { p.stake = Number((p.stake * 2).toFixed(2)); }); renderNardyTab(); }
+  else selectNardyChip(Math.min(2500, nardyChip * 2));
 }
 
 async function playNardyRound() {
@@ -3676,72 +2949,43 @@ async function playNardyRound() {
   isNardyRolling = true;
   nardyLastRoundPicks = JSON.parse(JSON.stringify(nardyPicks));
   renderNardyTab();
-
   document.getElementById('nardyRoundStatus').textContent = '🎲 Бросок на сервере...';
-  const redBox = document.getElementById('redDieBox');
-  const yellowBox = document.getElementById('yellowDieBox');
-  redBox.classList.add('rolling');
-  yellowBox.classList.add('rolling');
+  const redBox = document.getElementById('redDieBox'), yellowBox = document.getElementById('yellowDieBox');
+  redBox.classList.add('rolling'); yellowBox.classList.add('rolling');
 
   const { data, error } = await sb.rpc('play_nardy_secure', { p_picks: nardyPicks });
-
   setTimeout(async () => {
-    redBox.classList.remove('rolling');
-    yellowBox.classList.remove('rolling');
-    isNardyRolling = false;
-
-    if (error) {
-      showToast('❌ ' + error.message);
-      renderNardyTab();
-      return;
-    }
-
-    nardyCurrentRed = data.r;
-    nardyCurrentYellow = data.y;
+    redBox.classList.remove('rolling'); yellowBox.classList.remove('rolling'); isNardyRolling = false;
+    if (error) { showToast('❌ ' + error.message); renderNardyTab(); return; }
+    nardyCurrentRed = data.r; nardyCurrentYellow = data.y;
     nardyHistory.unshift({ r: data.r, y: data.y });
     if (nardyHistory.length > 14) nardyHistory.pop();
-
     nardyPicks = [];
     document.getElementById('nardyRoundStatus').textContent = `Выпало: ${data.r} и ${data.y}`;
     await syncAllCloudData(false);
     renderNardyTab();
-
-    if (Number(data.payout) > 0) {
-      triggerHaptic(24);
-      showToast(`🎲 Выпало ${data.r}:${data.y} • Выигрыш +${formatShort(data.payout)} BC!`);
-    } else {
-      showToast(`🎲 Выпало ${data.r}:${data.y} • Минус`);
-    }
+    if (Number(data.payout) > 0) { triggerHaptic(24); showToast(`🎲 Выпало ${data.r}:${data.y} • Выигрыш +${formatShort(data.payout)} BC!`); }
+    else showToast(`🎲 Выпало ${data.r}:${data.y} • Минус`);
   }, 650);
 }
 
 function renderResults24h() {
   const container = document.getElementById('results24hContainer');
   if (!container) return;
-
   const recent24 = cloudBets.filter(b => b.status !== 'pending' && isWithin24Hours(b.created_at)).slice(0, 12);
-  if (recent24.length === 0) {
-    container.innerHTML = `<div style="font-size:12px;color:var(--text-dim);">За последние 24 часа завершённых игр пока нет.</div>`;
-    return;
-  }
-
+  if (recent24.length === 0) { container.innerHTML = `<div style="font-size:12px;color:var(--text-dim);">За последние 24 часа завершённых игр пока нет.</div>`; return; }
   container.innerHTML = recent24.map(b => {
     const firstSel = (b.selections || [])[0];
     const title = firstSel ? (firstSel.eventTitle || firstSel.label) : b.bet_type;
     const initOdd = Number(b.total_odd || firstSel?.odd || 1).toFixed(2);
-    const outcomeText = b.status === 'won'
-      ? `<span style="color:var(--green);font-weight:800;">Выигрыш +${formatShort(b.payout)} BC</span>`
-      : b.status === 'void'
-        ? `<span style="color:var(--text-dim);font-weight:800;">Возврат</span>`
-        : `<span style="color:var(--red);font-weight:800;">Проигрыш -${formatShort(b.stake)} BC</span>`;
-
+    const outcomeText = b.status === 'won' ? `<span style="color:var(--green);font-weight:800;">Выигрыш +${formatShort(b.payout)} BC</span>`
+      : b.status === 'void' ? `<span style="color:var(--text-dim);font-weight:800;">Возврат</span>`
+      : `<span style="color:var(--red);font-weight:800;">Проигрыш -${formatShort(b.stake)} BC</span>`;
     return `
       <div class="promo-item-row">
         <div style="min-width:0;flex:1;">
           <div style="font-size:12px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${title}</div>
-          <div style="font-size:10.5px;color:var(--text-dim);" class="num">
-            ${b.bet_type} • Исходный кэф: <strong style="color:var(--yellow);">${initOdd}x</strong> • Ставка: ${formatShort(b.stake)}
-          </div>
+          <div style="font-size:10.5px;color:var(--text-dim);" class="num">${b.bet_type} • Исходный кэф: <strong style="color:var(--cyan);">${initOdd}x</strong> • Ставка: ${formatShort(b.stake)}</div>
         </div>
         <div class="num" style="font-size:11.5px;">${outcomeText}</div>
       </div>
@@ -3752,9 +2996,7 @@ function renderResults24h() {
 function renderNardyTab() {
   renderDiePips('redDieBox', nardyCurrentRed);
   renderDiePips('yellowDieBox', nardyCurrentYellow);
-  document.getElementById('nardyHistoryStrip').innerHTML = nardyHistory.map(h => `
-    <div class="hist-pair-chip num"><span class="mini-die r">${h.r}</span><span class="mini-die y">${h.y}</span></div>
-  `).join('');
+  document.getElementById('nardyHistoryStrip').innerHTML = nardyHistory.map(h => `<div class="hist-pair-chip num"><span class="mini-die r">${h.r}</span><span class="mini-die y">${h.y}</span></div>`).join('');
 
   let redHtml = '', yellowHtml = '';
   for (let f = 1; f <= 6; f++) {
@@ -3763,23 +3005,19 @@ function renderNardyTab() {
   }
   document.getElementById('nardyExactRedGrid').innerHTML = redHtml;
   document.getElementById('nardyExactYellowGrid').innerHTML = yellowHtml;
-
   document.getElementById('nardyHigherGrid').innerHTML = `
     <button class="n-odd-btn num ${isNardyPickSelected('higher_r') ? 'selected' : ''}" onclick="toggleNardyPick('higher_r', 'Больше: Красный', 2.28)"><span>🟥</span><span class="n-x">2.28</span></button>
     <button class="n-odd-btn num ${isNardyPickSelected('higher_x') ? 'selected' : ''}" onclick="toggleNardyPick('higher_x', 'Больше: X', 5.7)"><span>X</span><span class="n-x">5.7</span></button>
     <button class="n-odd-btn num ${isNardyPickSelected('higher_y') ? 'selected' : ''}" onclick="toggleNardyPick('higher_y', 'Больше: Жёлтый', 2.28)"><span>🟨</span><span class="n-x">2.28</span></button>
   `;
-
   document.getElementById('nardyParityGrid').innerHTML = `
     <button class="n-odd-btn num ${isNardyPickSelected('parity_even') ? 'selected' : ''}" onclick="toggleNardyPick('parity_even', 'Чет', 1.9)"><span>Чет</span><span class="n-x">1.9</span></button>
     <button class="n-odd-btn num ${isNardyPickSelected('parity_odd') ? 'selected' : ''}" onclick="toggleNardyPick('parity_odd', 'Нечет', 1.9)"><span>Нечет</span><span class="n-x">1.9</span></button>
   `;
-
   document.getElementById('nardyPairGrid').innerHTML = `
     <button class="n-odd-btn num ${isNardyPickSelected('pair_yes') ? 'selected' : ''}" onclick="toggleNardyPick('pair_yes', 'Пара', 5.7)"><span>Пара</span><span class="n-x">5.7</span></button>
     <button class="n-odd-btn num ${isNardyPickSelected('pair_no') ? 'selected' : ''}" onclick="toggleNardyPick('pair_no', 'Не пара', 1.14)"><span>Не пара</span><span class="n-x">1.14</span></button>
   `;
-
   document.getElementById('nardyTotalsContainer').innerHTML = NARDY_TOTAL_LINES.map(t => `
     <div class="nardy-total-row num">
       <button class="n-odd-btn ${isNardyPickSelected('tot_u_' + t.line) ? 'selected' : ''}" onclick="toggleNardyPick('tot_u_${t.line}', 'Тотал Мен. ${t.line}', ${t.underOdd})"><span>Мен.</span><span class="n-x">${t.underOdd}</span></button>
@@ -3794,26 +3032,102 @@ function renderNardyTab() {
   const playBtn = document.getElementById('nardyPlayBtn');
   playBtn.disabled = isNardyRolling;
   playBtn.textContent = isNardyRolling ? '🎲 Бросок...' : (nardyPicks.length > 0 ? `🎲 Бросить (${formatShort(totalStake)} BC)` : '🎲 Сделать прогноз');
-
   renderResults24h();
 }
 
+/* Вкладка Ставки + Другие игроки и запросы на админку */
 function setBetsSub(sub) {
   betsSub = sub;
   document.getElementById('betsSubActive').classList.toggle('active', sub === 'active');
   document.getElementById('betsSubHistory').classList.toggle('active', sub === 'history');
+  document.getElementById('betsSubOthers').classList.toggle('active', sub === 'others');
   renderBetsTab();
 }
 
+async function resolveAdminRequest(reqId, approve) {
+  const { data, error } = await sb.rpc('resolve_admin_request', { p_req_id: reqId, p_approve: approve });
+  if (error || !data?.ok) { showToast('❌ ' + (data?.error || error?.message || 'Ошибка')); return; }
+  await syncAllCloudData(false);
+  showToast(approve ? '✅ Заявка на админку одобрена' : '🚫 Заявка отклонена');
+}
+
 function renderBetsTab() {
+  const isAdmin = isEffectiveAdmin();
   const active = cloudBets.filter(b => b.status === 'pending');
   const history = cloudBets.filter(b => b.status !== 'pending');
+  const others = allPlayersBets.filter(b => !currentUser || b.user_id !== currentUser.id);
+
   document.getElementById('countActiveBets').textContent = active.length;
   document.getElementById('countHistoryBets').textContent = history.length;
+  document.getElementById('countOtherBets').textContent = others.length;
 
-  const list = betsSub === 'active' ? active : history;
   const container = document.getElementById('betsListContainer');
 
+  if (betsSub === 'others' && isAdmin) {
+    let requestsHtml = '';
+    if (isOwnerDebokiy()) {
+      requestsHtml = `
+        <div class="panel" style="border-color:rgba(168,85,247,0.4);">
+          <div class="panel-title">
+            <span style="color:var(--cyan);">🔐 Запросы на права админа (@debokiy • Cloud)</span>
+            <span class="fb-badge num">${adminRequestsList.length}</span>
+          </div>
+          ${adminRequestsList.length === 0
+            ? `<div style="font-size:12px;color:var(--text-dim);">Новых заявок на админку нет.</div>`
+            : adminRequestsList.map(r => `
+              <div class="promo-item-row" style="margin-top:6px;">
+                <div>
+                  <strong style="color:#fff;">@${r.username}</strong>
+                  <span style="font-size:11px;color:var(--text-dim);margin-left:6px;">запросил права админа</span>
+                </div>
+                <div style="display:flex;gap:6px;">
+                  <button class="btn btn-primary btn-sm" onclick="resolveAdminRequest('${r.id}', true)">✅ Одобрить</button>
+                  <button class="btn btn-danger btn-sm" onclick="resolveAdminRequest('${r.id}', false)">✕ Отклонить</button>
+                </div>
+              </div>
+            `).join('')
+          }
+        </div>
+      `;
+    }
+
+    if (others.length === 0) {
+      container.innerHTML = requestsHtml + `<div class="empty-box"><div class="empty-title">Ставок других игроков пока нет</div></div>`;
+      return;
+    }
+
+    container.innerHTML = requestsHtml + others.slice(0, 80).map(b => {
+      const statusBadge = b.status === 'pending'
+        ? `<span style="color:var(--cyan);font-weight:800;">⏳ В игре</span>`
+        : b.status === 'won' ? `<span style="color:var(--green);font-weight:800;">✅ +${formatShort(b.payout)} BC</span>`
+        : b.status === 'void' ? `<span style="color:var(--text-dim);font-weight:800;">↩ Возврат</span>`
+        : `<span style="color:var(--red);font-weight:800;">❌ Проигрыш</span>`;
+
+      return `
+        <div class="panel" style="padding:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:12.5px;">
+            <div>
+              <span class="fb-badge">@${b.username || 'player'}</span>
+              <strong style="margin-left:6px;">${b.bet_type} • <span class="num" style="color:var(--cyan);">${Number(b.total_odd).toFixed(2)}x</span></strong>
+            </div>
+            ${statusBadge}
+          </div>
+          ${(b.selections || []).map(s => `
+            <div style="font-size:12px;padding:5px 0;border-top:1px solid var(--border);display:flex;justify-content:space-between;gap:8px;">
+              <span>${s.eventTitle || s.label} ${s.outcomeName ? `— <strong>${s.outcomeName}</strong>` : ''}</span>
+              <span class="num" style="color:var(--cyan);font-weight:800;">${Number(s.odd).toFixed(2)}</span>
+            </div>
+          `).join('')}
+          <div style="font-size:11px;color:var(--text-dim);margin-top:6px;">
+            Ставка: <strong class="num" style="color:#fff;">${formatShort(b.stake)} ${b.is_freebet ? 'ФР' : 'BC'}</strong>
+          </div>
+        </div>
+      `;
+    }).join('');
+    return;
+  }
+
+  const list = betsSub === 'active' ? active : history;
   if (list.length === 0) {
     container.innerHTML = `<div class="empty-box"><div class="empty-title">Пусто</div><div class="empty-desc">Здесь отображаются твои купоны из облака.</div></div>`;
     return;
@@ -3822,23 +3136,21 @@ function renderBetsTab() {
   container.innerHTML = list.map(b => {
     const isFb = b.is_freebet;
     const statusBadge = b.status === 'pending'
-      ? `<span style="color:var(--yellow);font-weight:700;">⏳ Ожидает расчёта</span>`
-      : b.status === 'won'
-        ? `<span style="color:var(--green);font-weight:700;">✅ +${formatShort(b.payout)} BC</span>`
-        : b.status === 'void'
-          ? `<span style="color:var(--text-dim);font-weight:700;">↩ Возврат</span>`
-          : `<span style="color:var(--red);font-weight:700;">❌ Проигрыш</span>`;
+      ? `<span style="color:var(--cyan);font-weight:700;">⏳ Ожидает расчёта</span>`
+      : b.status === 'won' ? `<span style="color:var(--green);font-weight:700;">✅ +${formatShort(b.payout)} BC</span>`
+      : b.status === 'void' ? `<span style="color:var(--text-dim);font-weight:700;">↩ Возврат</span>`
+      : `<span style="color:var(--red);font-weight:700;">❌ Проигрыш</span>`;
 
     return `
       <div class="panel" style="padding:12px;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12.5px;">
-          <div>${isFb ? '<span class="fb-badge">ФРИБЕТ</span> ' : ''}<strong>${b.bet_type} • Исх. кэф <span class="num" style="color:var(--yellow);">${Number(b.total_odd).toFixed(2)}x</span></strong></div>
+          <div>${isFb ? '<span class="fb-badge">ФРИБЕТ</span> ' : ''}<strong>${b.bet_type} • Исх. кэф <span class="num" style="color:var(--cyan);">${Number(b.total_odd).toFixed(2)}x</span></strong></div>
           ${statusBadge}
         </div>
         ${(b.selections || []).map(s => `
           <div style="font-size:12px;padding:6px 0;border-top:1px solid var(--border);display:flex;justify-content:space-between;gap:8px;">
             <span>${s.eventTitle || s.label} ${s.outcomeName ? `— <strong>${s.outcomeName}</strong>` : ''}</span>
-            <span class="num" style="color:var(--yellow);font-weight:800;">${Number(s.odd).toFixed(2)}</span>
+            <span class="num" style="color:var(--cyan);font-weight:800;">${Number(s.odd).toFixed(2)}</span>
           </div>
         `).join('')}
         <div style="font-size:11px;color:var(--text-dim);margin-top:6px;padding-top:6px;border-top:1px solid var(--border);">
@@ -3852,7 +3164,6 @@ function renderBetsTab() {
 function renderDisciplineStats() {
   const box = document.getElementById('disciplineStatsContainer');
   if (!box) return;
-
   const map = {};
   cloudBets.forEach(b => {
     const firstSel = (b.selections || [])[0];
@@ -3862,30 +3173,20 @@ function renderDisciplineStats() {
       disc = ev?.category || 'Прочее';
     }
     if (!map[disc]) map[disc] = { count: 0, turnover: 0, profit: 0 };
-    const stake = Number(b.stake || 0);
-    const payout = Number(b.payout || 0);
-    map[disc].count += 1;
-    map[disc].turnover += stake;
+    const stake = Number(b.stake || 0), payout = Number(b.payout || 0);
+    map[disc].count += 1; map[disc].turnover += stake;
     if (b.status === 'won') map[disc].profit += (payout - stake);
     else if (b.status === 'lost') map[disc].profit -= stake;
   });
 
   const entries = Object.entries(map).sort((a, b) => b[1].count - a[1].count);
-  if (entries.length === 0) {
-    box.innerHTML = `<div style="font-size:12px;color:var(--text-dim);">Сделай первую ставку, чтобы увидеть разбивку по дисциплинам.</div>`;
-    return;
-  }
-
+  if (entries.length === 0) { box.innerHTML = `<div style="font-size:12px;color:var(--text-dim);">Сделай первую ставку, чтобы увидеть разбивку.</div>`; return; }
   box.innerHTML = entries.map(([disc, st]) => {
     const pColor = st.profit > 0 ? 'var(--green)' : st.profit < 0 ? 'var(--red)' : 'var(--text-dim)';
-    const sign = st.profit > 0 ? '+' : '';
     return `
       <div class="promo-item-row">
-        <div>
-          <strong style="color:#fff;">${disc}</strong>
-          <span style="font-size:11px;color:var(--text-dim);margin-left:6px;" class="num">Ставок: ${st.count} • Оборот: ${formatShort(st.turnover)} BC</span>
-        </div>
-        <strong class="num" style="color:${pColor};font-size:12px;">${sign}${formatShort(st.profit)} BC</strong>
+        <div><strong style="color:#fff;">${disc}</strong> <span style="font-size:11px;color:var(--text-dim);margin-left:6px;" class="num">Ставок: ${st.count} • Оборот: ${formatShort(st.turnover)} BC</span></div>
+        <strong class="num" style="color:${pColor};font-size:12px;">${st.profit > 0 ? '+' : ''}${formatShort(st.profit)} BC</strong>
       </div>
     `;
   }).join('');
@@ -3895,31 +3196,19 @@ function renderFarmTab() {
   document.getElementById('farmFreebetBadge').textContent = `${Math.round(userProfile?.freebet_balance || 0)} ФР`;
   renderDailyStreakUI();
   renderFortuneWheelUI();
-
   const refInput = document.getElementById('myRefLinkInput');
-  if (refInput && userProfile?.username) {
-    refInput.value = `${window.location.origin}${window.location.pathname}?ref=${encodeURIComponent(userProfile.username)}`;
-  }
-
-  const isAdmin = Boolean(userProfile && userProfile.is_admin);
+  if (refInput && userProfile?.username) refInput.value = `${window.location.origin}${window.location.pathname}?ref=${encodeURIComponent(userProfile.username)}`;
+  const isAdmin = isEffectiveAdmin();
   document.getElementById('devPromoGenBox').classList.toggle('hidden', !isAdmin);
   if (isAdmin) loadAdminPromos();
 }
 
 async function loadLeaderboard() {
-  const { data } = await sb
-    .from('profiles')
-    .select('id, username, balance, total_turnover, win_streak, is_banned')
-    .eq('is_banned', false)
-    .order('balance', { ascending: false })
-    .limit(100);
-
+  const { data } = await sb.from('profiles').select('id, username, balance, total_turnover, win_streak, is_banned').eq('is_banned', false).order('balance', { ascending: false }).limit(100);
   if (data) {
     leaderboardList = data;
     renderStatsTab();
-    if (document.getElementById('fullLeaderboardBackdrop').classList.contains('open')) {
-      renderFullLeaderboardPage(lbCurrentPage);
-    }
+    if (document.getElementById('fullLeaderboardBackdrop').classList.contains('open')) renderFullLeaderboardPage(lbCurrentPage);
   }
 }
 
@@ -3931,63 +3220,35 @@ function renderLbRowHtml(p, rank) {
       <div style="display:flex;align-items:center;gap:10px;min-width:0;">
         <div class="lb-rank num ${rankClass}">${rank}</div>
         <div style="min-width:0;">
-          <div style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-            @${p.username} ${isMe ? '<span class="fb-badge">ВЫ</span>' : ''}
-          </div>
+          <div style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">@${p.username} ${isMe ? '<span class="fb-badge">ВЫ</span>' : ''}</div>
           <div style="font-size:10.5px;color:var(--text-dim);" class="num">Оборот: ${Math.round(p.total_turnover || 0)} BC • Серия: ${p.win_streak || 0}🔥</div>
         </div>
       </div>
-      <div class="num" style="font-size:13.5px;font-weight:900;color:var(--green);flex-shrink:0;">
-        ${formatShort(p.balance)} BC
-      </div>
+      <div class="num" style="font-size:13.5px;font-weight:900;color:var(--green);flex-shrink:0;">${formatShort(p.balance)} BC</div>
     </div>
   `;
 }
 
-function openFullLeaderboard() {
-  lbCurrentPage = 1;
-  renderFullLeaderboardPage(1);
-  document.getElementById('fullLeaderboardBackdrop').classList.add('open');
-}
+function openFullLeaderboard() { lbCurrentPage = 1; renderFullLeaderboardPage(1); document.getElementById('fullLeaderboardBackdrop').classList.add('open'); }
 
 function renderFullLeaderboardPage(page) {
   lbCurrentPage = page;
-  const perPage = 10;
-  const totalPages = 10;
-  const startIdx = (page - 1) * perPage;
+  const perPage = 10, totalPages = 10, startIdx = (page - 1) * perPage;
   const slice = leaderboardList.slice(startIdx, startIdx + perPage);
-
   document.getElementById('lbPageSubtitle').textContent = `Страница ${page} из ${totalPages} • Места ${startIdx + 1}–${startIdx + perPage}`;
-
   const listEl = document.getElementById('fullLeaderboardList');
-  if (slice.length === 0) {
-    listEl.innerHTML = `<div class="empty-box" style="padding:18px;"><div class="empty-desc">На этой странице пока нет игроков.</div></div>`;
-  } else {
-    listEl.innerHTML = slice.map((p, i) => renderLbRowHtml(p, startIdx + i + 1)).join('');
-  }
-
+  listEl.innerHTML = slice.length === 0 ? `<div class="empty-box" style="padding:18px;"><div class="empty-desc">На этой странице пока нет игроков.</div></div>` : slice.map((p, i) => renderLbRowHtml(p, startIdx + i + 1)).join('');
   const eggBox = document.getElementById('easterEggContainer');
-  const isAtVeryEnd = page === totalPages || slice.length < perPage;
   if (eggBox) {
-    if (isAtVeryEnd) {
-      eggBox.innerHTML = `
-        <div class="easter-egg-box">
-          <div style="font-size:12px;font-weight:800;color:#fff;">🕵️ Ты долистал Топ до самого конца! Секретный пасхальный код:</div>
-          <div class="secret-code-pill">LOWTAB</div>
-          <div>
-            <button type="button" class="btn btn-gold btn-sm" onclick="redeemPromoCode('LOWTAB')">✨ Активировать LOWTAB</button>
-          </div>
-        </div>
-      `;
-    } else {
-      eggBox.innerHTML = '';
-    }
+    eggBox.innerHTML = (page === totalPages || slice.length < perPage) ? `
+      <div class="easter-egg-box">
+        <div style="font-size:12px;font-weight:800;color:#fff;">🕵️ Ты долистал Топ до самого конца! Секретный пасхальный код:</div>
+        <div class="secret-code-pill">LOWTAB</div>
+        <div><button type="button" class="btn btn-gold btn-sm" onclick="redeemPromoCode('LOWTAB')">✨ Активировать LOWTAB</button></div>
+      </div>` : '';
   }
-
   let pagHtml = '';
-  for (let p = 1; p <= totalPages; p++) {
-    pagHtml += `<button class="page-btn num ${p === page ? 'active' : ''}" onclick="renderFullLeaderboardPage(${p})">${p}</button>`;
-  }
+  for (let p = 1; p <= totalPages; p++) pagHtml += `<button class="page-btn num ${p === page ? 'active' : ''}" onclick="renderFullLeaderboardPage(${p})">${p}</button>`;
   document.getElementById('lbPaginationBar').innerHTML = pagHtml;
 }
 
@@ -3996,53 +3257,34 @@ function renderStatsTab() {
   const settled = cloudBets.filter(b => b.status === 'won' || b.status === 'lost');
   const won = settled.filter(b => b.status === 'won').length;
   const wr = settled.length > 0 ? Math.round((won / settled.length) * 100) : 0;
-
   document.getElementById('stBank').textContent = formatCoins(userProfile.balance);
   document.getElementById('stFreebets').textContent = `${Math.round(userProfile.freebet_balance)} ФР`;
   document.getElementById('stWinrate').textContent = `${wr}% (${userProfile.win_streak || 0}🔥)`;
   document.getElementById('stTurnover').textContent = `${Math.round(userProfile.total_turnover || 0)} BC`;
   document.getElementById('profileUsernameText').textContent = `@${userProfile.username}`;
-
   renderDisciplineStats();
-
   const lbBox = document.getElementById('leaderboardTop5Container');
-  if (leaderboardList.length === 0) {
-    lbBox.innerHTML = `<div style="font-size:12px;color:var(--text-dim);">Загрузка рейтинга...</div>`;
-  } else {
-    lbBox.innerHTML = leaderboardList.slice(0, 5).map((p, idx) => renderLbRowHtml(p, idx + 1)).join('');
-  }
-
-  if (userProfile.is_admin) loadAdminUsers();
+  lbBox.innerHTML = leaderboardList.length === 0 ? `<div style="font-size:12px;color:var(--text-dim);">Загрузка рейтинга...</div>` : leaderboardList.slice(0, 5).map((p, idx) => renderLbRowHtml(p, idx + 1)).join('');
+  if (isEffectiveAdmin()) loadAdminUsers();
 }
 
 function switchTab(tabName) {
   triggerHaptic(8);
   currentTab = tabName;
-  ['events', 'bets', 'farm', 'stats'].forEach(t => {
-    document.getElementById('tab-' + t).classList.toggle('hidden', t !== tabName);
-  });
-  document.querySelectorAll('[data-tab]').forEach(el => {
-    el.classList.toggle('active', el.getAttribute('data-tab') === tabName);
-  });
+  ['events', 'bets', 'farm', 'stats'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== tabName));
+  document.querySelectorAll('[data-tab]').forEach(el => el.classList.toggle('active', el.getAttribute('data-tab') === tabName));
   document.getElementById('sportSidebarCard').style.display = tabName === 'events' ? 'flex' : 'none';
-
-  if (tabName === 'events') {
-    if (subMode === 'nardy') renderNardyTab();
-    else renderEventsTab();
-  }
+  if (tabName === 'events') { if (subMode === 'nardy') renderNardyTab(); else renderEventsTab(); }
   if (tabName === 'bets') renderBetsTab();
   if (tabName === 'farm') renderFarmTab();
-  if (tabName === 'stats') {
-    renderStatsTab();
-    loadLeaderboard();
-    loadChatMessages();
-  }
+  if (tabName === 'stats') { renderStatsTab(); loadLeaderboard(); loadChatMessages(); }
 }
 
 function closeSheet(id) { document.getElementById(id).classList.remove('open'); }
 function closeSheetOnBackdrop(e, id) { if (e.target.id === id) closeSheet(id); }
 
 (async function initApp() {
+  loadUiSettings();
   captureUrlReferral();
   renderNardyTab();
   drawFortuneWheel();
@@ -4060,9 +3302,7 @@ function closeSheetOnBackdrop(e, id) { if (e.target.id === id) closeSheet(id); }
   }
 })();
 
-setInterval(() => {
-  if (currentUser) syncAllCloudData(false);
-}, 15000);
+setInterval(() => { if (currentUser) syncAllCloudData(false); }, 15000);
 </script>
 </body>
 </html>
