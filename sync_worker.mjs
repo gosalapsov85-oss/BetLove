@@ -1,5 +1,6 @@
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
+const SHARP_API_KEY = process.env.SHARP_API_KEY || '';
 
 if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY) {
   console.error('Missing SUPABASE_URL or SUPABASE_SERVICE_KEY');
@@ -27,14 +28,14 @@ async function sbRpc(fnName, params = {}) {
 }
 
 async function getOpenEvents() {
-  const url = `${SUPABASE_URL}/rest/v1/events?status=neq.finished&select=id,title,status,start_time,outcomes`;
+  const url = `${SUPABASE_URL}/rest/v1/events?status=neq.finished&select=id,title,category,tournament,status,start_time,outcomes`;
   const res = await fetch(url, { headers: sbHeaders });
-  if (!res.ok) {
-    throw new Error(`Failed to load events: ${res.status}`);
-  }
+  if (!res.ok) throw new Error(`Failed to load events: ${res.status}`);
   return res.json();
 }
 
+// Возвращает индекс победителя (0 или 1) ТОЛЬКО когда Polymarket реально завершил резолюцию.
+// Если торги закрыты, но победитель ещё не утверждён UMA — возвращает null (ждём следующего запуска).
 function parseMarketWinner(market) {
   if (!market || !market.closed) return null;
 
@@ -47,8 +48,15 @@ function parseMarketWinner(market) {
     prices = [];
   }
 
-  const winIdx = prices.findIndex(p => Number(p) >= 0.95);
-  return winIdx >= 0 ? winIdx : -1;
+  const winIdx = prices.findIndex(p => Number(p) >= 0.98);
+  if (winIdx >= 0) return winIdx;
+
+  // Возврат ставим ТОЛЬКО если рынок официально отменён/ничья (50/50 после закрытия)
+  if (prices.length >= 2 && Math.abs(Number(prices[0]) - 0.5) < 0.02 && Math.abs(Number(prices[1]) - 0.5) < 0.02) {
+    return -1;
+  }
+
+  return null;
 }
 
 async function checkPolymarketEvent(ev) {
@@ -59,7 +67,7 @@ async function checkPolymarketEvent(ev) {
 
   if (!baseId) return null;
 
-  // 1. Проверяем как событие /events?id=... (актуально для рынков с суффиксами _0, _1, _2)
+  // 1. Проверяем родительское событие /events?id=...
   const evRes = await fetch(`https://gamma-api.polymarket.com/events?id=${encodeURIComponent(baseId)}`);
   if (evRes.ok) {
     const evRows = await evRes.json();
@@ -71,7 +79,7 @@ async function checkPolymarketEvent(ev) {
     }
   }
 
-  // 2. Фоллбэк: проверяем напрямую через /markets?id=...
+  // 2. Проверяем прямой рынок /markets?id=...
   const mRes = await fetch(`https://gamma-api.polymarket.com/markets?id=${encodeURIComponent(baseId)}`);
   if (mRes.ok) {
     const mRows = await mRes.json();
@@ -83,48 +91,51 @@ async function checkPolymarketEvent(ev) {
   return null;
 }
 
-async function syncFreshPolymarketMarkets() {
-  const res = await fetch('https://gamma-api.polymarket.com/markets?closed=false&limit=30');
-  if (!res.ok) return;
+async function checkSharpApiEvents(sharpEvents) {
+  if (!SHARP_API_KEY || sharpEvents.length === 0) return;
 
-  const markets = await res.json();
-  if (!Array.isArray(markets) || markets.length === 0) return;
+  for (const ev of sharpEvents) {
+    try {
+      // Извлекаем ID матча из формата ext_sport_league_matchId
+      const parts = String(ev.id).split('_');
+      const rawMatchId = parts.slice(3).join('_') || parts[parts.length - 1];
+      if (!rawMatchId) continue;
 
-  const payload = markets
-    .filter(m => m && m.id && m.question)
-    .slice(0, 15)
-    .map((m, i) => {
-      let outcomesRaw = ['Да', 'Нет'];
-      let pricesRaw = ['0.5', '0.5'];
-      try {
-        outcomesRaw = typeof m.outcomes === 'string' ? JSON.parse(m.outcomes) : (m.outcomes || outcomesRaw);
-        pricesRaw = typeof m.outcomePrices === 'string' ? JSON.parse(m.outcomePrices) : (m.outcomePrices || pricesRaw);
-      } catch {}
-
-      const outcomes = outcomesRaw.slice(0, 2).map((name, idx) => {
-        const prob = Math.max(0.05, Math.min(0.95, Number(pricesRaw[idx] || 0.5)));
-        return {
-          name: String(name || `Исход ${idx + 1}`),
-          odd: Number((1 / prob).toFixed(2))
-        };
+      const res = await fetch(`https://api.sharpapi.io/api/v1/events/${encodeURIComponent(rawMatchId)}`, {
+        headers: { Authorization: `Bearer ${SHARP_API_KEY}`, Accept: 'application/json' }
       });
+      if (!res.ok) continue;
 
-      const startMs = Date.now() + (i + 1) * 20 * 60000;
-      return {
-        id: `pm_${m.id}`,
-        title: String(m.question).slice(0, 110),
-        category: 'CS2',
-        tournament: 'Polymarket Feed',
-        format: 'BO3',
-        start_time: new Date(startMs).toISOString(),
-        outcomes,
-        extra_markets: []
-      };
-    });
+      const json = await res.json();
+      const data = json?.data || json;
+      const status = String(data?.status || '').toLowerCase();
 
-  if (payload.length > 0) {
-    const upserted = await sbRpc('admin_upsert_events', { p_events: payload });
-    console.log('Synced fresh Polymarket markets:', payload.length, upserted);
+      if (['finished', 'ended', 'complete', 'completed', 'final'].includes(status)) {
+        const homeScore = Number(data?.scores?.home ?? data?.home_score);
+        const awayScore = Number(data?.scores?.away ?? data?.away_score);
+
+        let winnerIndex = null;
+        if (Number.isFinite(homeScore) && Number.isFinite(awayScore)) {
+          if (homeScore > awayScore) winnerIndex = 0;
+          else if (awayScore > homeScore) {
+            winnerIndex = (Array.isArray(ev.outcomes) && ev.outcomes.length === 3) ? 2 : 1;
+          } else {
+            winnerIndex = (Array.isArray(ev.outcomes) && ev.outcomes.length === 3) ? 1 : -1;
+          }
+        }
+
+        if (winnerIndex !== null) {
+          const result = await sbRpc('settle_match_result', {
+            p_event_id: ev.id,
+            p_winner_index: winnerIndex,
+            p_score: `${homeScore}:${awayScore}`
+          });
+          console.log(`Settled SharpAPI ${ev.id} (${ev.title}) ${homeScore}:${awayScore} -> winner ${winnerIndex}:`, result);
+        }
+      }
+    } catch (err) {
+      console.error(`SharpAPI check error ${ev.id}:`, err.message);
+    }
   }
 }
 
@@ -132,28 +143,30 @@ async function main() {
   const openEvents = await getOpenEvents();
   console.log(`Open events in DB: ${openEvents.length}`);
 
-  for (const ev of openEvents) {
-    if (String(ev.id).startsWith('pm_')) {
-      try {
-        const winnerIndex = await checkPolymarketEvent(ev);
-        if (winnerIndex !== null) {
-          const result = await sbRpc('settle_match_result', {
-            p_event_id: ev.id,
-            p_winner_index: winnerIndex,
-            p_score: 'polymarket_closed'
-          });
-          console.log(`Settled ${ev.id} (${ev.title}) -> winner ${winnerIndex}:`, result);
-        }
-      } catch (err) {
-        console.error(`Error checking ${ev.id}:`, err.message);
+  const pmEvents = openEvents.filter(e => String(e.id).startsWith('pm_'));
+  const extEvents = openEvents.filter(e => String(e.id).startsWith('ext_'));
+
+  for (const ev of pmEvents) {
+    try {
+      const winnerIndex = await checkPolymarketEvent(ev);
+      if (winnerIndex !== null) {
+        const result = await sbRpc('settle_match_result', {
+          p_event_id: ev.id,
+          p_winner_index: winnerIndex,
+          p_score: 'polymarket_resolved'
+        });
+        console.log(`Settled Polymarket ${ev.id} (${ev.title}) -> winner ${winnerIndex}:`, result);
       }
+    } catch (err) {
+      console.error(`Error checking ${ev.id}:`, err.message);
     }
   }
 
-  await syncFreshPolymarketMarkets();
+  await checkSharpApiEvents(extEvents);
 
+  // Закрываем как возврат ТОЛЬКО совсем мёртвые матчи старше 36 часов
   const staleClosed = await sbRpc('close_stale_events_24h');
-  console.log('Stale events closed:', staleClosed);
+  console.log('Stale >36h events closed:', staleClosed);
 }
 
 main().catch(err => {
