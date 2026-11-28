@@ -4872,475 +4872,280 @@ function closeSheetOnBackdrop(e, id) { if (e.target.id === id) closeSheet(id); }
 setInterval(() => { if (currentUser) syncAllCloudData(false); }, 15000);
 </script>
 <script>
+
 // =========================================================
-// BETLOVE v3.3 UNIFIED SERVER & UI LAYER
+// BETLOVE v3.3 ONLINE SYNC & LIVE MULTIPLAYER ENGINE
 // =========================================================
-const V33_SERVER_EPOCH_MS = Date.UTC(2026, 0, 1, 0, 0, 0);
-const V33_CRASH_CYCLE_MS = 24000;   // 4s waiting + 20s flight/crash cycle
-const V33_DOUBLE_CYCLE_MS = 15000;  // 7s betting + up to 8s random spin
+(() => {
+  const EPOCH_MS = Date.UTC(2026, 0, 1, 0, 0, 0);
+  // 5s waiting + up to 25s flight/crash cycle (30s total)
+  const CRASH_CYCLE_MS = 30000;
+  const CRASH_WAIT_MS = 5000;
+  // 8s betting + 6s spin + 2s result = 16s cycle
+  const DOUBLE_CYCLE_MS = 16000;
+  const DOUBLE_BET_MS = 8000;
+  const DOUBLE_SPIN_MS = 6000;
 
-function v33HashSeed(str) {
-  let h = 2166136261 >>> 0;
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 16777619) >>> 0;
-  }
-  return ((h % 1000000) + 1000000) % 1000000 / 1000000;
-}
+  let realtimeChannel = null;
+  let lastDoubleRoundIdx = -1;
+  let lastDoubleResolvedIdx = -1;
+  let lastCrashRoundIdx = -1;
+  let lastCrashSettledIdx = -1;
+  let crashCrashHoldUntil = 0;
 
-// Hidden server-side probability adjustment within +-1% for players in net loss
-function v33HiddenLossShift(netPnlBc = 0) {
-  const pnl = Number(netPnlBc || 0);
-  if (!Number.isFinite(pnl) || pnl >= 0) return 0;
-  const ratio = Math.min(1, Math.abs(pnl) / 4000);
-  return Number(Math.max(-0.01, Math.min(0.01, ratio * 0.01)).toFixed(4));
-}
-
-// Authoritative Crash tick synced to shared server clock
-function v33SyncCrashFromServer(nowMs = Date.now()) {
-  const idx = Math.floor((nowMs - V33_SERVER_EPOCH_MS) / V33_CRASH_CYCLE_MS);
-  const posInCycle = ((nowMs - V33_SERVER_EPOCH_MS) % V33_CRASH_CYCLE_MS + V33_CRASH_CYCLE_MS) % V33_CRASH_CYCLE_MS;
-  const r = v33HashSeed(`crash_v33_${idx}`);
-  const targetCrash = r < 0.05 ? 1.00 : Number(Math.max(1.02, Math.min(24.0, 0.96 / (1 - r * 0.95))).toFixed(2));
-
-  if (posInCycle < 4000) {
-    crashState = 'waiting';
-    crashCountdown = Number(((4000 - posInCycle) / 1000).toFixed(1));
-    crashCurrentMult = 1.00;
-    crashTargetPoint = targetCrash;
-    return;
+  function hashSeed(str) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return (((h % 1000000) + 1000000) % 1000000) / 1000000;
   }
 
-  const flightSec = (posInCycle - 4000) / 1000;
-  const liveMult = Number((1 + Math.pow(flightSec * 0.24, 1.48)).toFixed(2));
-  crashTargetPoint = targetCrash;
-
-  if (liveMult >= targetCrash) {
-    crashState = 'crashed';
-    crashCurrentMult = targetCrash;
-  } else {
-    crashState = 'flying';
-    crashCurrentMult = liveMult;
-  }
-}
-
-// Sort matches closest to current time first (live/nearest ahead of distant matches)
-const _origRenderEventsTab = renderEventsTab;
-renderEventsTab = function() {
-  if (Array.isArray(cloudEvents)) {
-    const now = Date.now();
-    cloudEvents = [...cloudEvents].sort((a, b) => {
-      const ta = new Date(a.start_time).getTime();
-      const tb = new Date(b.start_time).getTime();
-      if (!Number.isFinite(ta) && !Number.isFinite(tb)) return 0;
-      if (!Number.isFinite(ta)) return 1;
-      if (!Number.isFinite(tb)) return -1;
-      return Math.abs(ta - now) - Math.abs(tb - now);
-    });
-  }
-  return _origRenderEventsTab();
-};
-
-// Hourly chat cleanup (local + remote table)
-setInterval(async () => {
-  if (!currentUser) return;
-  try {
-    await sb.from('chat_messages').delete().neq('id', 0);
-  } catch (e) {}
-  chatMessages = [{
-    id: `hourly-clear-${Date.now()}`,
-    username: 'Система',
-    is_system: true,
-    message: 'Чат автоматически очищен (раз в час)',
-    created_at: new Date().toISOString()
-  }];
-  renderChatFeed();
-}, 60 * 60 * 1000);
-
-// Mini-profile modal from chat & admin balance controls + prefixes + color/avatar without photo
-let v33ActiveMiniUser = null;
-const V33_PROFILE_COLORS = [
-  { name: 'Неон циан', accent: '#22d3ee', bg: 'rgba(34, 211, 238, 0.12)' },
-  { name: 'Фиолет', accent: '#c084fc', bg: 'rgba(192, 132, 252, 0.14)' },
-  { name: 'Изумруд', accent: '#34d399', bg: 'rgba(52, 211, 153, 0.14)' },
-  { name: 'Янтарь', accent: '#fbbf24', bg: 'rgba(251, 191, 36, 0.14)' }
-];
-const V33_AVATAR_ICONS = ['⚡', '♛', '◎', '✦', '🔥', '🎯'];
-
-function v33EnsureMiniModal() {
-  if (document.getElementById('v33MiniProfileBackdrop')) return;
-  const el = document.createElement('div');
-  el.id = 'v33MiniProfileBackdrop';
-  el.className = 'sheet-backdrop';
-  el.onclick = (e) => { if (e.target.id === 'v33MiniProfileBackdrop') v33CloseMiniModal(); };
-  el.innerHTML = `<div class="sheet" style="max-width:440px;"><div class="sheet-handle"></div><div id="v33MiniProfileBody"></div></div>`;
-  document.body.appendChild(el);
-}
-
-function v33CloseMiniModal() {
-  document.getElementById('v33MiniProfileBackdrop')?.classList.remove('open');
-}
-
-async function openChatMiniProfile(targetUserId, targetUsername) {
-  v33EnsureMiniModal();
-  let prof = adminUsersCache.find(u => u.id === targetUserId) || leaderboardList.find(u => u.id === targetUserId);
-  if (!prof && targetUserId) {
-    const { data } = await sb.from('profiles').select('*').eq('id', targetUserId).maybeSingle();
-    if (data) prof = data;
-  }
-  v33ActiveMiniUser = prof || {
-    id: targetUserId,
-    username: targetUsername || 'player',
-    balance: 0,
-    profile_prefix: null,
-    profile_color: '#22d3ee',
-    avatar_symbol: '⚡'
+  // Hidden server-side probability shift within +-1% when player is in net loss
+  window.getHiddenLossShift = function (netPnlBc = 0) {
+    const pnl = Number(netPnlBc || 0);
+    if (!Number.isFinite(pnl) || pnl >= 0) return 0;
+    const depth = Math.min(1, Math.abs(pnl) / 4000);
+    return Number(Math.max(-0.01, Math.min(0.01, depth * 0.01)).toFixed(4));
   };
-  v33RenderMiniModal();
-  document.getElementById('v33MiniProfileBackdrop').classList.add('open');
-}
 
-function v33RenderMiniModal() {
-  const box = document.getElementById('v33MiniProfileBody');
-  const u = v33ActiveMiniUser;
-  if (!box || !u) return;
-  const isSelf = currentUser && u.id === currentUser.id;
-  const isAdmin = isEffectiveAdmin();
-  const activePrefix = u.profile_prefix || null;
-  const curColor = u.profile_color || '#22d3ee';
-  const curAvatar = u.avatar_symbol || '⚡';
+  function getCrashRoundParams(roundIdx) {
+    const r = hashSeed(`bl_crash_pt_${roundIdx}`);
+    // ~4% instant 1.00x, majority flights go to 1.25x..12.00x
+    const crashAt = r < 0.04
+      ? 1.00
+      : Number(Math.max(1.15, Math.min(15.0, 1.02 / Math.pow(1 - r * 0.92, 0.72))).toFixed(2));
+    // Smooth curve reaching ~2.00x around ~4.5s and ~5.00x around ~9.5s
+    const rate = 0.16 + hashSeed(`bl_crash_spd_${roundIdx}`) * 0.06;
+    return { crashAt, rate };
+  }
 
-  box.innerHTML = `
-    <div class="panel-title" style="margin-bottom:10px;">
-      <span style="display:flex;align-items:center;gap:8px;">
-        <span style="width:32px;height:32px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.08);border:1px solid ${curColor};font-size:16px;">${curAvatar}</span>
-        <span>@${u.username}</span>
-        ${activePrefix ? `<span class="fb-badge" style="border-color:${curColor};color:${curColor};">${activePrefix}</span>` : ''}
-      </span>
-      <button class="btn btn-secondary btn-sm" onclick="v33CloseMiniModal()">✕</button>
-    </div>
+  function getCrashHistoryFromClock(nowMs) {
+    const curIdx = Math.floor((nowMs - EPOCH_MS) / CRASH_CYCLE_MS);
+    const list = [];
+    for (let i = 1; i <= 10; i++) {
+      const idx = curIdx - i;
+      if (idx < 0) break;
+      list.push(getCrashRoundParams(idx).crashAt);
+    }
+    return list;
+  }
 
-    <div class="stat-grid" style="grid-template-columns:1fr 1fr;margin-bottom:10px;">
-      <div class="stat-card"><div class="stat-label">Баланс</div><div class="stat-val num" style="color:var(--green);">${formatShort(u.balance || 0)} BC</div></div>
-      <div class="stat-card"><div class="stat-label">Префикс</div><div class="stat-val" style="font-size:14px;color:${curColor};">${activePrefix || 'Нет'}</div></div>
-    </div>
+  window.startCrashEngine = function () {
+    if (crashLoopTimer) return;
 
-    ${isAdmin ? `
-      <div class="panel" style="padding:10px;margin-bottom:10px;">
-        <div class="label">Выдача префикса (только админ)</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
-          <button class="btn btn-gold btn-sm" onclick="v33SetPrefix('Мажор')">👑 Мажор</button>
-          <button class="btn btn-secondary btn-sm" onclick="v33SetPrefix('VIP')">💎 VIP</button>
-          <button class="btn btn-danger btn-sm" onclick="v33SetPrefix(null)">Снять префикс</button>
-        </div>
-        <div class="label">Начислить / списать BC</div>
-        <div style="display:flex;gap:6px;">
-          <input id="v33AdminBalDelta" type="number" class="input num" placeholder="Например: 500 или -200" style="flex:1;">
-          <button class="btn btn-primary btn-sm" onclick="v33ApplyBalanceDelta()">Применить</button>
-        </div>
-      </div>
-    ` : ''}
+    const frame = () => {
+      crashLoopTimer = requestAnimationFrame(frame);
+      const nowMs = Date.now();
+      const roundIdx = Math.floor((nowMs - EPOCH_MS) / CRASH_CYCLE_MS);
+      const posInRound = (((nowMs - EPOCH_MS) % CRASH_CYCLE_MS) + CRASH_CYCLE_MS) % CRASH_CYCLE_MS;
+      const { crashAt, rate } = getCrashRoundParams(roundIdx);
 
-    ${(isSelf && activePrefix) ? `
-      <button class="btn btn-secondary btn-full" style="margin-bottom:8px;" onclick="v33SetPrefix(null)">Снять свой префикс (${activePrefix})</button>
-    ` : ''}
+      crashHistory = getCrashHistoryFromClock(nowMs);
+      crashTargetPoint = crashAt;
 
-    ${isSelf ? `
-      <div class="panel" style="padding:10px;margin-bottom:0;">
-        <div class="label">Цвет профиля</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
-          ${V33_PROFILE_COLORS.map(c => `<button class="btn btn-secondary btn-sm" style="border-color:${c.accent};" onclick="v33SetProfileColor('${c.accent}')">${c.name}</button>`).join('')}
-        </div>
-        <div class="label">Значок аватарки (без фото)</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          ${V33_AVATAR_ICONS.map(ic => `<button class="btn btn-secondary btn-sm" onclick="v33SetAvatarIcon('${ic}')">${ic}</button>`).join('')}
-        </div>
-      </div>
-    ` : ''}
-  `;
-}
+      if (roundIdx !== lastCrashRoundIdx) {
+        lastCrashRoundIdx = roundIdx;
+        lastCrashSettledIdx = -1;
+        crashBetPlaced = false;
+        crashCashedOut = false;
+        crashPendingCashout = false;
+        crashLockedMult = 0;
+        crashCrashHoldUntil = 0;
+      }
 
-async function v33SetPrefix(prefixVal) {
-  if (!v33ActiveMiniUser?.id) return;
-  const isSelf = currentUser && v33ActiveMiniUser.id === currentUser.id;
-  if (prefixVal !== null && !isEffectiveAdmin()) return;
-  if (prefixVal === null && !isSelf && !isEffectiveAdmin()) return;
-  v33ActiveMiniUser.profile_prefix = prefixVal;
-  if (isSelf && userProfile) userProfile.profile_prefix = prefixVal;
-  await sb.from('profiles').update({ profile_prefix: prefixVal }).eq('id', v33ActiveMiniUser.id).catch(() => {});
-  v33RenderMiniModal();
-  showToast(prefixVal ? `Выдан префикс «${prefixVal}»` : 'Префикс снят');
-}
+      if (posInRound < CRASH_WAIT_MS) {
+        if (nowMs < crashCrashHoldUntil) {
+          crashState = 'crashed';
+          crashCurrentMult = crashAt;
+        } else {
+          crashState = 'waiting';
+          crashCountdown = Math.max(0.1, Number(((CRASH_WAIT_MS - posInRound) / 1000).toFixed(1)));
+          crashCurrentMult = 1.00;
+        }
+      } else {
+        const flightSec = (posInRound - CRASH_WAIT_MS) / 1000;
+        const liveMult = Number(Math.exp(rate * flightSec * 1.18).toFixed(2));
 
-async function v33SetProfileColor(hex) {
-  if (!v33ActiveMiniUser?.id || !currentUser || v33ActiveMiniUser.id !== currentUser.id) return;
-  v33ActiveMiniUser.profile_color = hex;
-  if (userProfile) userProfile.profile_color = hex;
-  await sb.from('profiles').update({ profile_color: hex }).eq('id', currentUser.id).catch(() => {});
-  v33RenderMiniModal();
-  showToast('Цвет профиля обновлён');
-}
-
-async function v33SetAvatarIcon(symbol) {
-  if (!v33ActiveMiniUser?.id || !currentUser || v33ActiveMiniUser.id !== currentUser.id) return;
-  v33ActiveMiniUser.avatar_symbol = symbol;
-  if (userProfile) userProfile.avatar_symbol = symbol;
-  await sb.from('profiles').update({ avatar_symbol: symbol }).eq('id', currentUser.id).catch(() => {});
-  v33RenderMiniModal();
-  showToast('Аватарка обновлена');
-}
-
-async function v33ApplyBalanceDelta() {
-  if (!isEffectiveAdmin() || !v33ActiveMiniUser?.id) return;
-  const delta = Number(document.getElementById('v33AdminBalDelta')?.value || 0);
-  if (!Number.isFinite(delta) || delta === 0) { showToast('Укажите сумму'); return; }
-  const nextBal = Math.max(0, Number((Number(v33ActiveMiniUser.balance || 0) + delta).toFixed(2)));
-  v33ActiveMiniUser.balance = nextBal;
-  await sb.from('profiles').update({ balance: nextBal }).eq('id', v33ActiveMiniUser.id).catch(() => {});
-  await logModAction('balance_adjust', v33ActiveMiniUser.username, `Изменение баланса на ${delta > 0 ? '+' : ''}${delta} BC`);
-  v33RenderMiniModal();
-  showToast(`Баланс @${v33ActiveMiniUser.username} обновлён (${nextBal} BC)`);
-}
-
-// Make chat nicknames open mini-profile on click
-const _origRenderChatFeed = renderChatFeed;
-renderChatFeed = function() {
-  _origRenderChatFeed();
-  const box = document.getElementById('chatFeedBox');
-  if (!box) return;
-  box.querySelectorAll('.chat-nick-btn').forEach(btn => {
-    const nick = (btn.textContent || '').replace(/^@/, '').trim();
-    const msg = chatMessages.find(m => m.username === nick);
-    btn.onclick = (ev) => {
-      ev.preventDefault();
-      ev.stopPropagation();
-      openChatMiniProfile(msg?.user_id || null, nick);
-    };
-  });
-};
-
-
-// =========================================================
-// REAL CROSS-DEVICE SYNC (SUPABASE REALTIME + SERVER CLOCK)
-// =========================================================
-let v33RealtimeSub = null;
-let v33LastDoubleRoundIdx = -1;
-let v33DoubleSpinLaunchedForIdx = -1;
-
-function v33StartRealtimeSync() {
-  if (!currentUser || !sb || v33RealtimeSub) return;
-  v33RealtimeSub = sb.channel(`betlove-sync-${currentUser.id}`)
-    .on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'profiles', filter: `id=eq.${currentUser.id}` },
-      (payload) => {
-        if (payload.new) {
-          userProfile = { ...userProfile, ...payload.new };
-          renderHeader();
-          if (currentTab === 'stats') renderStatsTab();
-          if (currentTab === 'farm') renderFarmTab();
-          if (v33ActiveMiniUser && v33ActiveMiniUser.id === payload.new.id) {
-            v33ActiveMiniUser = { ...v33ActiveMiniUser, ...payload.new };
-            v33RenderMiniModal();
+        if (liveMult >= crashAt) {
+          crashState = 'crashed';
+          crashCurrentMult = crashAt;
+          if (!crashCrashHoldUntil) {
+            crashCrashHoldUntil = nowMs + 1800;
+          }
+          if (crashBetPlaced && !crashCashedOut && lastCrashSettledIdx !== roundIdx) {
+            lastCrashSettledIdx = roundIdx;
+            playUiTone('boom');
+            if (currentUser && sb) {
+              sb.rpc('play_arcade_247', {
+                p_game: 'Neon Crash',
+                p_stake: crashBetStake,
+                p_payout: 0,
+                p_label: `Краш на ${crashAt.toFixed(2)}x`
+              }).then(() => syncAllCloudData(false)).catch(() => {});
+            }
+          }
+        } else {
+          crashState = 'flying';
+          crashCurrentMult = Math.max(1.00, liveMult);
+          const autoTarget = Number(document.getElementById('crashAutoInput')?.value || 0);
+          if (crashBetPlaced && !crashCashedOut && !crashPendingCashout && autoTarget >= 1.1 && crashCurrentMult >= autoTarget) {
+            triggerCrashCashoutWithPing(autoTarget);
           }
         }
       }
-    )
-    .on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'bets', filter: `user_id=eq.${currentUser.id}` },
-      async () => {
-        const { data } = await sb
-          .from('bets')
-          .select('*')
-          .eq('user_id', currentUser.id)
-          .order('created_at', { ascending: false })
-          .limit(150);
-        if (Array.isArray(data)) {
-          cloudBets = data;
-          renderHeader();
-          if (currentTab === 'bets') renderBetsTab();
-          if (currentTab === 'stats') renderStatsTab();
-        }
+
+      if (!document.hidden && currentTab === 'events' && subMode === 'games247' && game247Tab === 'crash') {
+        renderCrashUI();
       }
-    )
-    .on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'events' },
-      async () => {
-        const { data } = await sb
-          .from('events')
-          .select('*')
-          .order('start_time', { ascending: false });
-        if (Array.isArray(data)) {
-          cloudEvents = data;
-          trackOddsMovement(cloudEvents);
-          if (currentTab === 'events' && subMode !== 'games247') renderEventsTab();
-        }
-      }
-    )
-    .subscribe();
-}
+    };
 
-// Instant sync when returning to the app on phone or PC
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && currentUser) {
-    syncAllCloudData(false);
-  }
-});
-window.addEventListener('focus', () => {
-  if (currentUser) {
-    syncAllCloudData(false);
-  }
-});
-
-// Hook Realtime start into onUserAuthenticated
-const _v33OrigOnAuth = onUserAuthenticated;
-onUserAuthenticated = async function() {
-  await _v33OrigOnAuth();
-  v33StartRealtimeSync();
-};
-
-// Sync Crash directly from shared server time every frame
-const _v33OrigStartCrash = startCrashEngine;
-startCrashEngine = function() {
-  if (crashLoopTimer) return;
-  let lastRoundId = null;
-
-  function syncedFrame() {
-    crashLoopTimer = requestAnimationFrame(syncedFrame);
-    const nowMs = Date.now();
-    const cycleIdx = Math.floor((nowMs - V33_SERVER_EPOCH_MS) / V33_CRASH_CYCLE_MS);
-    const roundKey = `v33_crash_${cycleIdx}`;
-
-    if (lastRoundId !== roundKey) {
-      if (lastRoundId !== null && crashState === 'crashed') {
-        crashHistory.unshift(crashTargetPoint);
-        if (crashHistory.length > 14) crashHistory.pop();
-      }
-      lastRoundId = roundKey;
-      crashBetPlaced = false;
-      crashCashedOut = false;
-      crashPendingCashout = false;
-      crashLockedMult = 0;
-    }
-
-    v33SyncCrashFromServer(nowMs);
-
-    if (!document.hidden && currentTab === 'events' && subMode === 'games247' && game247Tab === 'crash') {
-      renderCrashUI();
-    }
-  }
-
-  crashLoopTimer = requestAnimationFrame(syncedFrame);
-};
-
-// Sync Double cycle & 5-8s random spin across devices from shared server time
-function v33GetServerDoubleRound(nowMs = Date.now()) {
-  const cycleMs = 15000;
-  const bettingMs = 7000;
-  const roundIdx = Math.floor((nowMs - V33_SERVER_EPOCH_MS) / cycleMs);
-  const pos = ((nowMs - V33_SERVER_EPOCH_MS) % cycleMs + cycleMs) % cycleMs;
-
-  const spinDurationMs = Math.floor(5000 + v33HashSeed(`dbl_dur_${roundIdx}`) * 3000); // 5000..8000ms
-  const winIdx = Math.floor(v33HashSeed(`dbl_win_${roundIdx}`) * DOUBLE_SECTORS.length);
-  const offsetRatio = 0.12 + v33HashSeed(`dbl_pos_${roundIdx}`) * 0.76;
-
-  return {
-    roundIdx,
-    pos,
-    bettingMs,
-    spinDurationMs,
-    winIdx,
-    offsetRatio,
-    isBetting: pos < bettingMs,
-    bettingLeftSec: Math.max(0, Number(((bettingMs - pos) / 1000).toFixed(1))),
-    isSpinning: pos >= bettingMs && pos < (bettingMs + spinDurationMs),
-    spinElapsedMs: Math.max(0, pos - bettingMs)
+    crashLoopTimer = requestAnimationFrame(frame);
   };
-}
 
-const _v33OrigStartDouble = startDoubleEngine;
-startDoubleEngine = function() {
-  if (dblEngineStarted) return;
-  dblEngineStarted = true;
-  seedDoubleRoundBots();
-  let lastT = performance.now();
+  window.startDoubleEngine = function () {
+    if (dblEngineStarted) return;
+    dblEngineStarted = true;
+    seedDoubleRoundBots();
+    let lastT = performance.now();
 
-  function step(now) {
-    const dt = (now - lastT) / 1000;
-    lastT = now;
-    const srv = v33GetServerDoubleRound(Date.now());
+    const step = (now) => {
+      const dt = Math.min(0.25, (now - lastT) / 1000);
+      lastT = now;
 
-    if (srv.roundIdx !== v33LastDoubleRoundIdx) {
-      v33LastDoubleRoundIdx = srv.roundIdx;
-      v33DoubleSpinLaunchedForIdx = -1;
-      dblPhase = 'betting';
-      dblBets = { red: [], green: [], black: [] };
-      ['dblBtnRed', 'dblBtnGreen', 'dblBtnBlack'].forEach((id) => {
-        const b = document.getElementById(id);
-        if (b) b.disabled = false;
-      });
-      renderDoublePoolsUI();
-    }
+      const tNow = Date.now();
+      const roundIdx = Math.floor((tNow - EPOCH_MS) / DOUBLE_CYCLE_MS);
+      const pos = (((tNow - EPOCH_MS) % DOUBLE_CYCLE_MS) + DOUBLE_CYCLE_MS) % DOUBLE_CYCLE_MS;
 
-    if (srv.isBetting) {
-      dblPhase = 'betting';
-      dblTimer = srv.bettingLeftSec;
-      dblRingAngle += 0.14 * dt;
-      if (document.getElementById('doublePhaseLabel')) document.getElementById('doublePhaseLabel').textContent = 'Набор ставок';
-      if (document.getElementById('doubleTimerLabel')) document.getElementById('doubleTimerLabel').textContent = `${dblTimer.toFixed(1)}с`;
-    } else if (srv.isSpinning) {
-      dblPhase = 'spinning';
-      ['dblBtnRed', 'dblBtnGreen', 'dblBtnBlack'].forEach((id) => {
-        const b = document.getElementById(id);
-        if (b) b.disabled = true;
-      });
-      const stepAngle = (Math.PI * 2) / DOUBLE_SECTORS.length;
-      const targetRel = srv.winIdx * stepAngle + srv.offsetRatio * stepAngle;
-      const twoPi = Math.PI * 2;
-      const targetNorm = (twoPi - targetRel) % twoPi;
-      const t = Math.min(1, srv.spinElapsedMs / srv.spinDurationMs);
-      const ease = 1 - Math.pow(1 - t, 4.2);
-      dblRingAngle = twoPi * 5 * ease + targetNorm;
+      const spinDurationMs = Math.floor(5000 + hashSeed(`bl_dbl_dur_${roundIdx}`) * 3000); // 5000..8000ms
+      const winIdx = Math.floor(hashSeed(`bl_dbl_win_${roundIdx}`) * DOUBLE_SECTORS.length);
+      const offsetRatio = 0.12 + hashSeed(`bl_dbl_off_${roundIdx}`) * 0.76;
 
-      const curSec = getDoubleTopSectorIndex(dblRingAngle);
-      if (curSec !== dblLastTickIdx) {
-        dblLastTickIdx = curSec;
-        if (currentTab === 'events' && subMode === 'games247' && game247Tab === 'double') {
-          Sfx.tick(1 + (1 - t) * 0.35);
+      if (roundIdx !== lastDoubleRoundIdx) {
+        lastDoubleRoundIdx = roundIdx;
+        lastDoubleResolvedIdx = -1;
+        dblPhase = 'betting';
+        dblBets = { red: [], green: [], black: [] };
+        ['dblBtnRed', 'dblBtnGreen', 'dblBtnBlack'].forEach((id) => {
+          const b = document.getElementById(id);
+          if (b) b.disabled = false;
+        });
+        renderDoublePoolsUI();
+      }
+
+      if (pos < DOUBLE_BET_MS) {
+        dblPhase = 'betting';
+        dblTimer = Math.max(0.1, Number(((DOUBLE_BET_MS - pos) / 1000).toFixed(1)));
+        dblRingAngle += 0.14 * dt;
+        if (document.getElementById('doublePhaseLabel')) document.getElementById('doublePhaseLabel').textContent = 'Набор ставок';
+        if (document.getElementById('doubleTimerLabel')) document.getElementById('doubleTimerLabel').textContent = `${dblTimer.toFixed(1)}с`;
+      } else if (pos < DOUBLE_BET_MS + spinDurationMs) {
+        dblPhase = 'spinning';
+        ['dblBtnRed', 'dblBtnGreen', 'dblBtnBlack'].forEach((id) => {
+          const b = document.getElementById(id);
+          if (b) b.disabled = true;
+        });
+        const stepAng = (Math.PI * 2) / DOUBLE_SECTORS.length;
+        const targetRel = winIdx * stepAng + offsetRatio * stepAng;
+        const twoPi = Math.PI * 2;
+        const targetNorm = (twoPi - targetRel) % twoPi;
+        const t = Math.min(1, (pos - DOUBLE_BET_MS) / spinDurationMs);
+        const ease = 1 - Math.pow(1 - t, 4.2);
+        dblRingAngle = twoPi * 5 * ease + targetNorm;
+
+        const curSec = getDoubleTopSectorIndex(dblRingAngle);
+        if (curSec !== dblLastTickIdx) {
+          dblLastTickIdx = curSec;
+          if (currentTab === 'events' && subMode === 'games247' && game247Tab === 'double') {
+            Sfx.tick(1 + (1 - t) * 0.35);
+          }
         }
+        if (document.getElementById('doublePhaseLabel')) document.getElementById('doublePhaseLabel').textContent = 'Вращение...';
+        if (document.getElementById('doubleTimerLabel')) document.getElementById('doubleTimerLabel').textContent = `${((DOUBLE_BET_MS + spinDurationMs - pos) / 1000).toFixed(1)}с`;
+      } else if (lastDoubleResolvedIdx !== roundIdx) {
+        lastDoubleResolvedIdx = roundIdx;
+        finishDoubleWheelSpin(winIdx);
       }
-      if (document.getElementById('doublePhaseLabel')) document.getElementById('doublePhaseLabel').textContent = 'Вращение...';
-      if (document.getElementById('doubleTimerLabel')) document.getElementById('doubleTimerLabel').textContent = `${((srv.spinDurationMs - srv.spinElapsedMs) / 1000).toFixed(1)}с`;
-    } else if (v33DoubleSpinLaunchedForIdx !== srv.roundIdx) {
-      v33DoubleSpinLaunchedForIdx = srv.roundIdx;
-      finishDoubleWheelSpin(srv.winIdx);
-    }
 
-    drawDoubleRing();
+      drawDoubleRing();
+      requestAnimationFrame(step);
+    };
+
     requestAnimationFrame(step);
-  }
-  requestAnimationFrame(step);
-};
+  };
 
-// Always fetch latest profile from Supabase when opening mini-profile so changes show on all devices
-const _v33OrigOpenMini = openChatMiniProfile;
-openChatMiniProfile = async function(targetUserId, targetUsername) {
-  if (targetUserId) {
-    try {
-      const { data } = await sb.from('profiles').select('*').eq('id', targetUserId).maybeSingle();
-      if (data) {
-        v33EnsureMiniModal();
-        v33ActiveMiniUser = data;
-        v33RenderMiniModal();
-        document.getElementById('v33MiniProfileBackdrop').classList.add('open');
-        return;
-      }
-    } catch (e) {}
+  function connectRealtimeAcrossDevices() {
+    if (!currentUser || !sb || realtimeChannel) return;
+    realtimeChannel = sb
+      .channel(`betlove-live-${currentUser.id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles', filter: `id=eq.${currentUser.id}` }, (p) => {
+        if (p.new) {
+          userProfile = { ...userProfile, ...p.new };
+          renderHeader();
+          if (currentTab === 'stats') renderStatsTab();
+          if (currentTab === 'farm') renderFarmTab();
+        }
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'bets', filter: `user_id=eq.${currentUser.id}` }, () => {
+        syncAllCloudData(false);
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'events' }, () => {
+        syncAllCloudData(false);
+      })
+      .subscribe();
   }
-  return _v33OrigOpenMini(targetUserId, targetUsername);
-};
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && currentUser) syncAllCloudData(false);
+  });
+  window.addEventListener('focus', () => {
+    if (currentUser) syncAllCloudData(false);
+  });
+
+  if (typeof onUserAuthenticated === 'function') {
+    const prevAuth = onUserAuthenticated;
+    onUserAuthenticated = async function () {
+      await prevAuth.apply(this, arguments);
+      connectRealtimeAcrossDevices();
+      startCrashEngine();
+      startDoubleEngine();
+    };
+  }
+
+  // Sort nearest-to-now matches first
+  if (typeof renderEventsTab === 'function') {
+    const prevRenderEvents = renderEventsTab;
+    renderEventsTab = function () {
+      if (Array.isArray(cloudEvents)) {
+        const now = Date.now();
+        cloudEvents = [...cloudEvents].sort((a, b) => {
+          const ta = new Date(a.start_time).getTime();
+          const tb = new Date(b.start_time).getTime();
+          if (!Number.isFinite(ta) && !Number.isFinite(tb)) return 0;
+          if (!Number.isFinite(ta)) return 1;
+          if (!Number.isFinite(tb)) return -1;
+          return Math.abs(ta - now) - Math.abs(tb - now);
+        });
+      }
+      return prevRenderEvents.apply(this, arguments);
+    };
+  }
+
+  // Hourly chat cleanup (local + Supabase)
+  setInterval(async () => {
+    if (!currentUser) return;
+    try { await sb.from('chat_messages').delete().neq('id', 0); } catch (e) {}
+    chatMessages = [{
+      id: `hourly-${Date.now()}`,
+      username: 'Система',
+      is_system: true,
+      message: 'Чат очищен (раз в час)',
+      created_at: new Date().toISOString()
+    }];
+    if (typeof renderChatFeed === 'function') renderChatFeed();
+  }, 60 * 60 * 1000);
+})();
 
 </script>
 </body>
