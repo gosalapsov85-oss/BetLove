@@ -1,5 +1,3 @@
-import { createClient } from '@supabase/supabase-js';
-
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY;
 const SHARP_API_KEY = process.env.SHARP_API_KEY || '';
@@ -9,7 +7,54 @@ if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY) {
   process.exit(1);
 }
 
-const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
+/* Встроенный клиент Supabase REST/RPC на чистом fetch (без внешних npm-пакетов) */
+async function sbRpc(fnName, params = {}) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fnName}`, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_SERVICE_KEY,
+      Authorization: `Bearer ${SUPABASE_SERVICE_KEY}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(params)
+  });
+  if (!res.ok) {
+    const errTxt = await res.text();
+    throw new Error(`RPC ${fnName} (${res.status}): ${errTxt}`);
+  }
+  return res.json().catch(() => ({}));
+}
+
+async function sbSelect(table, query = '') {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}${query ? '?' + query : ''}`, {
+    headers: {
+      apikey: SUPABASE_SERVICE_KEY,
+      Authorization: `Bearer ${SUPABASE_SERVICE_KEY}`
+    }
+  });
+  if (!res.ok) {
+    const errTxt = await res.text();
+    throw new Error(`SELECT ${table} (${res.status}): ${errTxt}`);
+  }
+  return res.json();
+}
+
+async function sbUpsertEvents(rows) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/events?on_conflict=id`, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_SERVICE_KEY,
+      Authorization: `Bearer ${SUPABASE_SERVICE_KEY}`,
+      'Content-Type': 'application/json',
+      Prefer: 'resolution=merge-duplicates,return=minimal'
+    },
+    body: JSON.stringify(rows)
+  });
+  if (!res.ok) {
+    const errTxt = await res.text();
+    throw new Error(`UPSERT events (${res.status}): ${errTxt}`);
+  }
+}
 
 /* Конвертация вероятности (0..1) в кэф с маржой 5% */
 function probToOdd(prob) {
@@ -100,7 +145,7 @@ async function fetchPolymarketEvents() {
       if (!Array.isArray(names) || names.length < 2 || !Array.isArray(prices)) continue;
       const p1 = Number(prices[0]);
       const p2 = Number(prices[1]);
-      if (p1 >= 0.98 || p2 >= 0.98) continue; // уже завершён
+      if (p1 >= 0.98 || p2 >= 0.98) continue;
 
       const outcomes = [
         { name: String(names[0]).trim(), odd: probToOdd(p1) },
@@ -206,15 +251,14 @@ async function settlePolymarketEvent(ev) {
     const p0 = Number(prices[0]);
     const p1 = Number(prices[1]);
 
-    // Если рынок закрыт или цена одного из исходов >= 0.97 — определяем победителя
     if (mkt.closed === true || p0 >= 0.97 || p1 >= 0.97) {
       let winnerIdx = -1;
       if (p0 >= 0.95 && p1 < 0.2) winnerIdx = 0;
       else if (p1 >= 0.95 && p0 < 0.2) winnerIdx = 1;
-      else if (!mkt.closed) return false; // ещё не зарезолвлен оракулом
+      else if (!mkt.closed) return false;
 
       console.log(`✅ Polymarket закрыл ${ev.title} -> winner_index = ${winnerIdx}`);
-      await sb.rpc('admin_settle_event', {
+      await sbRpc('admin_settle_event', {
         p_event_id: ev.id,
         p_winner_index: winnerIdx,
         p_score: ''
@@ -263,11 +307,11 @@ async function settleSharpApiEvents(pendingExtEvents) {
     } else if (aScore > hScore) {
       winnerIdx = hasDraw ? 2 : 1;
     } else {
-      winnerIdx = hasDraw ? 1 : -1; // Ничья: если 3 исхода — индекс 1, если 2 исхода — возврат
+      winnerIdx = hasDraw ? 1 : -1;
     }
 
     console.log(`✅ SharpAPI закрыл ${ev.title} (${hScore}:${aScore}) -> winner_index = ${winnerIdx}`);
-    await sb.rpc('admin_settle_event', {
+    await sbRpc('admin_settle_event', {
       p_event_id: ev.id,
       p_winner_index: winnerIdx,
       p_score: `${hScore}:${aScore}`
@@ -276,12 +320,8 @@ async function settleSharpApiEvents(pendingExtEvents) {
 }
 
 async function processPendingEvents() {
-  const { data: activeEvents, error } = await sb
-    .from('events')
-    .select('*')
-    .neq('status', 'finished');
-
-  if (error || !Array.isArray(activeEvents)) return;
+  const activeEvents = await sbSelect('events', 'status=neq.finished');
+  if (!Array.isArray(activeEvents)) return;
 
   const now = Date.now();
   const startedEvents = activeEvents.filter(ev => new Date(ev.start_time).getTime() <= now);
@@ -293,23 +333,21 @@ async function processPendingEvents() {
   for (const ev of pmStarted) {
     const settled = await settlePolymarketEvent(ev);
     if (!settled) {
-      // Страховочный таймаут 14 часов (если матч отменили/перенесли без резолва)
       const elapsedHrs = (now - new Date(ev.start_time).getTime()) / 3600000;
       if (elapsedHrs >= 14) {
         console.log(`⏱ Таймаут 14ч для ${ev.title} -> возврат`);
-        await sb.rpc('admin_settle_event', { p_event_id: ev.id, p_winner_index: -1, p_score: '' });
+        await sbRpc('admin_settle_event', { p_event_id: ev.id, p_winner_index: -1, p_score: '' });
       }
     }
   }
 
   await settleSharpApiEvents(extStarted);
 
-  // Страховочный таймаут 14ч для ext_ и ручных матчей
   for (const ev of startedEvents.filter(e => !String(e.id).startsWith('pm_'))) {
     const elapsedHrs = (now - new Date(ev.start_time).getTime()) / 3600000;
     if (elapsedHrs >= 14) {
       console.log(`⏱ Таймаут 14ч для ${ev.title} -> возврат`);
-      await sb.rpc('admin_settle_event', { p_event_id: ev.id, p_winner_index: -1, p_score: '' });
+      await sbRpc('admin_settle_event', { p_event_id: ev.id, p_winner_index: -1, p_score: '' });
     }
   }
 }
@@ -318,12 +356,10 @@ async function processPendingEvents() {
    ГЛАВНЫЙ ЗАПУСК ВОРКЕРА
    ========================================================= */
 async function main() {
-  console.log('🚀 Запуск sync_worker.mjs...');
+  console.log('🚀 Запуск sync_worker.mjs (Zero-Dependency Mode)...');
 
-  // 1. Сначала закрываем и рассчитываем завершившиеся матчи
   await processPendingEvents();
 
-  // 2. Затем загружаем свежие матчи и обновляем кэфы для ещё не начавшихся
   const [pmEvents, extEvents] = await Promise.all([
     fetchPolymarketEvents(),
     fetchSharpApiEvents()
@@ -333,18 +369,20 @@ async function main() {
   console.log(`📥 Получено из API: Polymarket=${pmEvents.length}, SharpAPI=${extEvents.length}`);
 
   if (incoming.length > 0) {
-    const { data: existing } = await sb.from('events').select('id, status');
+    const existing = await sbSelect('events', 'select=id,status');
     const finishedIds = new Set((existing || []).filter(e => e.status === 'finished').map(e => e.id));
     const toUpsert = incoming.filter(e => !finishedIds.has(e.id));
 
     if (toUpsert.length > 0) {
-      const { error } = await sb.from('events').upsert(toUpsert, { onConflict: 'id' });
-      if (error) console.error('❌ Ошибка upsert events:', error.message);
-      else console.log(`✅ Обновлено/добавлено матчей в линию: ${toUpsert.length}`);
+      await sbUpsertEvents(toUpsert);
+      console.log(`✅ Обновлено/добавлено матчей в линию: ${toUpsert.length}`);
     }
   }
 
   console.log('🏁 Синхронизация завершена.');
 }
 
-main();
+main().catch(err => {
+  console.error('❌ Фатальная ошибка воркера:', err);
+  process.exit(1);
+});
