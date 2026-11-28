@@ -39,9 +39,7 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  html {
-    scroll-behavior: smooth;
-  }
+  html { scroll-behavior: smooth; }
 
   html, body {
     background-color: var(--bg);
@@ -119,19 +117,6 @@
     box-shadow: 0 6px 20px rgba(37, 99, 235, 0.35);
     margin-bottom: 10px;
   }
-
-  .tiny-ref-link {
-    background: none;
-    border: none;
-    color: var(--text-dim);
-    font-size: 11px;
-    font-weight: 700;
-    cursor: pointer;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    padding: 4px 6px;
-  }
-  .tiny-ref-link:hover { color: var(--yellow); }
 
   .rules-check-row {
     display: flex;
@@ -379,7 +364,6 @@
   .wallet-curr { font-size: 10px; font-weight: 800; color: var(--green); }
   .fb-pill .wallet-curr { color: var(--yellow); }
 
-  /* Левая колонка двигается вместе со страницей, правая колонка с купоном закреплена сбоку */
   .workspace {
     max-width: 580px;
     margin: 0 auto;
@@ -548,7 +532,6 @@
     border-radius: 11px;
     padding: 9px 4px;
     text-align: center;
-    position: relative;
   }
   .streak-day-box.done { background: var(--green-soft); border-color: rgba(0, 200, 117, 0.4); }
   .streak-day-box.ready {
@@ -1129,7 +1112,6 @@
 </head>
 <body>
 
-<!-- AUTH GATE (Рефералка только на этапе регистрации) -->
 <div id="authGate" class="auth-gate">
   <div class="auth-card">
     <div class="auth-logo-wrap">
@@ -1188,7 +1170,6 @@
   </div>
 </div>
 
-<!-- MANDATORY RULES GATE -->
 <div id="rulesGate" class="auth-gate hidden">
   <div class="auth-card" style="max-width:440px;">
     <div style="text-align:center;margin-bottom:10px;">
@@ -1215,7 +1196,6 @@
   </div>
 </div>
 
-<!-- BANNED ACCOUNT SCREEN + APPEAL -->
 <div id="bannedGate" class="auth-gate hidden">
   <div class="auth-card" style="border-color:rgba(255,71,87,0.5);text-align:center;">
     <div style="font-size:40px;margin-bottom:8px;">🚫</div>
@@ -1237,7 +1217,6 @@
   </div>
 </div>
 
-<!-- CONFIRMATION OVERLAY -->
 <div id="betAnimOverlay" class="bet-anim-overlay" onclick="this.classList.remove('active')">
   <div class="bet-ticket-pop">
     <div class="ticket-check-ring">✓</div>
@@ -1251,7 +1230,6 @@
   </div>
 </div>
 
-<!-- HEADER -->
 <header class="topbar">
   <div class="brand-area">
     <div class="brand-logo">
@@ -1290,7 +1268,6 @@
 
 <div class="workspace">
 
-  <!-- LEFT SIDEBAR (PC — прокручивается вместе со всей страницей) -->
   <aside class="left-sidebar">
     <div class="nav-card">
       <button class="side-nav-btn active" data-tab="events" onclick="switchTab('events')">
@@ -1315,10 +1292,8 @@
     </div>
   </aside>
 
-  <!-- CENTER CONTENT -->
   <main style="min-width:0;">
 
-    <!-- TAB 1: EVENTS -->
     <div id="tab-events">
       <div class="mode-switch-3">
         <button class="mode-btn active" id="subBtnPrematch" onclick="setSubMode('prematch')">
@@ -1332,7 +1307,6 @@
         </button>
       </div>
 
-      <!-- Две плашки внутри вкладки Лайв: Сейчас и Завершённые за 24 часа -->
       <div id="liveSubTabsBar" class="mode-switch hidden" style="margin-bottom:10px;">
         <button type="button" class="mode-btn active" id="liveTabNowBtn" onclick="setLiveSubTab('now')">
           🔴 Сейчас (<span id="liveNowCountBadge" class="num">0</span>)
@@ -1380,7 +1354,6 @@
         </div>
         <div class="filter-bar mobile-only" id="mobSportFilterBar"></div>
 
-        <!-- Фильтр турниров (кнопка Только Major удалена) -->
         <div id="tournamentFilterRow" style="margin-bottom:10px;">
           <select id="tournamentSelectFilter" class="select" onchange="setTournamentFilter(this.value)" style="padding:7px 11px;font-size:12px;">
             <option value="all">Все турниры / лиги</option>
@@ -1390,7 +1363,6 @@
         <div id="eventsContainer"></div>
       </div>
 
-      <!-- NARDY 24/7 + Результаты за 24 часа с исходным кэфом -->
       <div id="nardyWrapper" class="hidden">
         <div class="nardy-stage">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
@@ -1473,7 +1445,6 @@
           </div>
         </div>
 
-        <!-- Результаты игр за 24 часа с исходным кэфом -->
         <div class="panel" style="margin-top:10px;">
           <div class="panel-title">
             <span>🕒 Результаты игр за 24 часа (с исходным кэфом)</span>
@@ -1485,7 +1456,6 @@
       </div>
     </div>
 
-    <!-- TAB 2: MY BETS -->
     <div id="tab-bets" class="hidden">
       <div class="mode-switch">
         <button class="mode-btn active" id="betsSubActive" onclick="setBetsSub('active')">
@@ -1498,7 +1468,6 @@
       <div id="betsListContainer"></div>
     </div>
 
-    <!-- TAB 3: BONUSES, WHEEL & PROMOS -->
     <div id="tab-farm" class="hidden">
       <div class="panel" style="border-color: rgba(0, 200, 117, 0.32);">
         <div class="panel-title">
@@ -1510,7 +1479,6 @@
         <button class="btn btn-primary btn-full" id="claimStreakBtn" onclick="claimDailyStreak()">🎁 Забрать ежедневный бонус</button>
       </div>
 
-      <!-- Колесо можно крутить даже на КД; начисление за спин идёт по серверному КД -->
       <div class="wheel-casino-card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
           <strong style="font-size:15px;color:#fff;">🎡 Колесо Удачи</strong>
@@ -1583,7 +1551,6 @@
         </div>
       </div>
 
-      <!-- ADMIN ONLY: PROMO CREATOR & DELETE -->
       <div id="devPromoGenBox" class="panel hidden" style="border-color: rgba(255, 214, 0, 0.35);">
         <div class="panel-title">
           <span style="color:var(--yellow);">👑 Админ: промокоды</span>
@@ -1622,7 +1589,6 @@
       </div>
     </div>
 
-    <!-- TAB 4: STATS BY DISCIPLINE, LEADERBOARD, CHAT, MODERATION & PROFILE -->
     <div id="tab-stats" class="hidden">
       <div class="stat-grid">
         <div class="stat-card">
@@ -1643,7 +1609,6 @@
         </div>
       </div>
 
-      <!-- Статистика по дисциплинам -->
       <div class="panel">
         <div class="panel-title">
           <span>📊 Статистика по дисциплинам</span>
@@ -1722,12 +1687,11 @@
         <button class="btn btn-danger btn-sm btn-full" onclick="logoutCloudUser()">🚪 Выйти из аккаунта</button>
       </div>
 
-      <div class="build-footer">Сборка приложения: 2.1 бета • Cloud Sync</div>
+      <div class="build-footer">Сборка приложения: 2.2 бета • Cloud Sync</div>
     </div>
 
   </main>
 
-  <!-- RIGHT COUPON (Закреплена на ПК при прокрутке страницы) -->
   <aside id="couponWrapper" class="coupon-wrapper" onclick="closeCouponOnBackdrop(event)">
     <div class="coupon-box">
       <div class="sheet-handle"></div>
@@ -1789,13 +1753,11 @@
 
 </div>
 
-<!-- MOBILE FLOATING COUPON BUTTON -->
 <button id="couponFab" class="coupon-fab hidden" onclick="openMobileCoupon()">
   <span>🎫 Купон (<span id="fabCount" class="num">0</span>) • <span id="fabType">Ординар</span></span>
   <span class="num">Кэф <span id="fabOdd">1.00</span>x →</span>
 </button>
 
-<!-- FLOATING MOBILE BOTTOM NAV -->
 <nav class="bottom-nav mobile-only">
   <button class="nav-item active" data-tab="events" onclick="switchTab('events')">
     <span class="nav-icon">🔥</span>
@@ -1816,7 +1778,6 @@
   </button>
 </nav>
 
-<!-- PLAYER SHOWCASE MODAL -->
 <div id="playerShowcaseBackdrop" class="sheet-backdrop" onclick="closeSheetOnBackdrop(event, 'playerShowcaseBackdrop')">
   <div class="sheet">
     <div class="sheet-handle"></div>
@@ -1824,7 +1785,6 @@
   </div>
 </div>
 
-<!-- RULES MODAL -->
 <div id="rulesSheetBackdrop" class="sheet-backdrop" onclick="closeSheetOnBackdrop(event, 'rulesSheetBackdrop')">
   <div class="sheet">
     <div class="sheet-handle"></div>
@@ -1867,7 +1827,6 @@
   </div>
 </div>
 
-<!-- FULL TOP-100 LEADERBOARD MODAL -->
 <div id="fullLeaderboardBackdrop" class="sheet-backdrop" onclick="closeSheetOnBackdrop(event, 'fullLeaderboardBackdrop')">
   <div class="sheet">
     <div class="sheet-handle"></div>
@@ -1883,7 +1842,6 @@
   </div>
 </div>
 
-<!-- HOW TO GET PROMO MODAL -->
 <div id="promoInfoSheetBackdrop" class="sheet-backdrop" onclick="closeSheetOnBackdrop(event, 'promoInfoSheetBackdrop')">
   <div class="sheet">
     <div class="sheet-handle"></div>
@@ -1906,7 +1864,6 @@
   </div>
 </div>
 
-<!-- ADMIN CREATE / JSON IMPORT MODAL -->
 <div id="createSheetBackdrop" class="sheet-backdrop" onclick="closeSheetOnBackdrop(event, 'createSheetBackdrop')">
   <div class="sheet">
     <div class="sheet-handle"></div>
@@ -1995,7 +1952,6 @@
   </div>
 </div>
 
-<!-- MATCH EXTRA MARKETS MODAL -->
 <div id="matchSheetBackdrop" class="sheet-backdrop" onclick="closeSheetOnBackdrop(event, 'matchSheetBackdrop')">
   <div class="sheet with-fab-pad">
     <div class="sheet-handle"></div>
@@ -2094,8 +2050,6 @@ function formatCooldownLeft(msLeft) {
   return h > 0 ? `${h}ч ${m}м` : `${m}м`;
 }
 
-/* ================= REFERRAL (ONLY ON REGISTRATION) ================= */
-
 function captureUrlReferral() {
   try {
     const params = new URLSearchParams(window.location.search);
@@ -2121,8 +2075,6 @@ function copyMyRefLink() {
   if (navigator.clipboard) navigator.clipboard.writeText(link).catch(() => {});
   showToast('📋 Реферальная ссылка скопирована!');
 }
-
-/* ================= RULES ================= */
 
 function openRulesModal(readOnly = false) {
   isRulesReadOnlyModal = readOnly;
@@ -2165,8 +2117,6 @@ async function confirmExistingUserRules() {
   await syncAllCloudData(false);
   showToast('✅ Правила приняты!');
 }
-
-/* ================= BOOKMAKER SOURCES ================= */
 
 function getEventBookmaker(ev) {
   const id = String(ev?.id || '');
@@ -2230,8 +2180,6 @@ function isEventAllowedByBookmaker(ev, isAdmin) {
   if (isAdmin && adminSourceView !== 'all') return src === adminSourceView;
   return globalVisibleBookmakers[src] !== false;
 }
-
-/* ================= CLOUD AUTH ================= */
 
 function setAuthMode(mode) {
   authMode = mode;
@@ -2352,8 +2300,8 @@ async function syncAllCloudData(notify = false) {
 
   const [profRes, evRes, betsRes] = await Promise.all([
     sb.from('profiles').select('*').eq('id', currentUser.id).single(),
-    sb.from('events').select('*').order('start_time', { ascending: true }),
-    sb.from('bets').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false }).limit(120),
+    sb.from('events').select('*').order('start_time', { ascending: false }),
+    sb.from('bets').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false }).limit(150),
     loadGlobalVisibleBookmakers()
   ]);
 
@@ -2412,8 +2360,6 @@ async function claimAdminRights() {
   await syncAllCloudData(false);
   showToast('👑 Права администратора активированы!');
 }
-
-/* ================= ADMIN USERS & BANNED LIST ================= */
 
 function setAdminModTab(tab) {
   adminModTab = tab;
@@ -2527,8 +2473,6 @@ async function adminDeleteAccount(targetId, username) {
   await loadLeaderboard();
 }
 
-/* ================= ONLINE CHAT ================= */
-
 async function loadChatMessages() {
   const { data } = await sb
     .from('chat_messages')
@@ -2619,8 +2563,6 @@ async function deleteChatMsg(msgId) {
   renderChatFeed();
 }
 
-/* ================= PLAYER SHOWCASE ================= */
-
 async function openPlayerShowcase(targetId) {
   const box = document.getElementById('playerShowcaseContent');
   box.innerHTML = `<div style="text-align:center;padding:24px;color:var(--text-dim);">Загрузка профиля...</div>`;
@@ -2693,8 +2635,6 @@ async function openPlayerShowcase(targetId) {
     <div style="display:flex;flex-direction:column;gap:6px;">${recentHtml}</div>
   `;
 }
-
-/* ================= DAILY STREAK ================= */
 
 function getStreakVisualState() {
   const rawStreak = Number(userProfile?.daily_streak || 0);
@@ -2777,8 +2717,6 @@ async function claimDailyStreak() {
   ov.classList.add('active');
   setTimeout(() => ov.classList.remove('active'), 2000);
 }
-
-/* ================= DAILY FORTUNE WHEEL (крутится даже во время КД) ================= */
 
 function drawFortuneWheel() {
   const canvas = document.getElementById('fortuneWheelCanvas');
@@ -2897,8 +2835,6 @@ async function spinFortuneWheel() {
     }
   }, 4300);
 }
-
-/* ================= PROMOS & ADMIN DELETE ================= */
 
 async function redeemPromoCode(overrideCode = null) {
   const input = document.getElementById('promoCodeInput');
@@ -3033,8 +2969,6 @@ async function loadAdminPromos() {
   }).join('');
 }
 
-/* ================= ADMIN PUBLISH & SETTLE ================= */
-
 function openCreateModal() {
   if (!userProfile || !userProfile.is_admin) return;
   document.getElementById('createSheetBackdrop').classList.add('open');
@@ -3148,8 +3082,6 @@ async function adminSettleMatch(eventId, winnerIndex) {
   showToast(`✅ Матч рассчитан! Обновлено ставок: ${data?.settled || 0}`);
 }
 
-/* ================= HEADER, LINE, LIVE SUB-TABS & 24H RESULTS ================= */
-
 function renderHeader() {
   if (!userProfile) return;
   document.getElementById('headerBalance').textContent = formatCoins(userProfile.balance);
@@ -3261,7 +3193,8 @@ function renderEventsTab() {
   const liveNowList = allowedEvents.filter(e => getEffectiveEventStatus(e) === 'live');
   const finished24List = allowedEvents.filter(e => {
     if (getEffectiveEventStatus(e) !== 'finished') return false;
-    return isWithin24Hours(e.settled_at || e.start_time);
+    const refTime = e.settled_at || e.start_time;
+    return isWithin24Hours(refTime);
   });
 
   document.getElementById('countPrematch').textContent = prematchList.length;
@@ -3314,8 +3247,9 @@ function renderEventsTab() {
     container.innerHTML = filtered.map(ev => {
       const outs = Array.isArray(ev.outcomes) ? ev.outcomes : [];
       const winIdx = Number.isInteger(ev.winner_index) ? ev.winner_index : -1;
-      const winText = winIdx === -1 ? 'Возврат' : (outs[winIdx]?.name || 'Победитель определён');
+      const winText = winIdx === -1 ? 'Завершён / Возврат' : (outs[winIdx]?.name || 'Победитель определён');
       const oddsSummary = outs.map(o => `${o.name}: ${Number(o.odd || 1).toFixed(2)}x`).join(' • ');
+      const settledDate = ev.settled_at ? new Date(ev.settled_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : '';
       return `
         <div class="match-card">
           <div class="match-head-wrap">
@@ -3323,6 +3257,7 @@ function renderEventsTab() {
               <div class="match-meta">
                 <span class="bo-badge">${ev.category}</span>
                 <span class="src-badge">${ev.tournament || 'Турнир'}</span>
+                ${settledDate ? `<span class="src-badge num">Закрыт в ${settledDate}</span>` : ''}
               </div>
               <span class="num" style="color:var(--green);font-weight:800;">${winText}</span>
             </div>
@@ -3489,8 +3424,6 @@ function openMatchSheet(eventId) {
 
   document.getElementById('matchSheetBackdrop').classList.add('open');
 }
-
-/* ================= COUPON & BETS ================= */
 
 function toggleSelection(eventId, marketId, outcomeIndex) {
   const ev = cloudEvents.find(e => e.id === eventId);
@@ -3693,8 +3626,6 @@ async function placeBet() {
   setTimeout(() => ov.classList.remove('active'), 1750);
 }
 
-/* ================= NARDY 24/7 & 24H RESULTS WITH INITIAL ODD ================= */
-
 function renderDiePips(containerId, faceVal) {
   const box = document.getElementById(containerId);
   if (!box) return;
@@ -3866,8 +3797,6 @@ function renderNardyTab() {
 
   renderResults24h();
 }
-
-/* ================= BETS, DISCIPLINE STATS & LEADERBOARD ================= */
 
 function setBetsSub(sub) {
   betsSub = sub;
@@ -4085,8 +4014,6 @@ function renderStatsTab() {
 
   if (userProfile.is_admin) loadAdminUsers();
 }
-
-/* ================= NAVIGATION & INIT ================= */
 
 function switchTab(tabName) {
   triggerHaptic(8);
