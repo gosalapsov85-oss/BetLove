@@ -53,11 +53,15 @@ async function sbPatch(table, filterQuery, bodyObj) {
     },
     body: JSON.stringify(bodyObj)
   });
+  const txt = await res.text();
   if (!res.ok) {
-    const errTxt = await res.text();
-    throw new Error(`PATCH ${table} (${res.status}): ${errTxt}`);
+    throw new Error(`PATCH ${table} (${res.status}): ${txt}`);
   }
-  return res.json().catch(() => []);
+  try {
+    return JSON.parse(txt);
+  } catch {
+    return [];
+  }
 }
 
 async function sbUpsertEvents(rows) {
@@ -131,100 +135,131 @@ function buildExtraMarkets(outcomes) {
 }
 
 /* =========================================================
-   РАСЧЁТ СТАВОК ПО МАТЧУ (RPC + ПРЯМОЙ ФОЛЛБЭК В БД)
+   РАСЧЁТ СТАВОК ПО МАТЧУ
    ========================================================= */
-async function settleEventDirectlyInDb(eventId, winnerIndex, scoreText = '') {
+async function markEventFinished(eventId, winnerIndex, scoreText = '') {
+  const payload = {
+    status: 'finished',
+    winner_index: winnerIndex,
+    settled_at: new Date().toISOString()
+  };
+  try {
+    await sbPatch('events', `id=eq.${encodeURIComponent(eventId)}`, {
+      ...payload,
+      ...(scoreText ? { score: scoreText } : {})
+    });
+  } catch {
+    await sbPatch('events', `id=eq.${encodeURIComponent(eventId)}`, payload);
+  }
+}
+
+async function settleEventInDb(eventId, winnerIndex, scoreText = '') {
   const pendingBets = await sbSelect('bets', 'status=eq.pending');
   const matchingBets = (pendingBets || []).filter(b =>
     Array.isArray(b.selections) && b.selections.some(s => String(s.eventId) === String(eventId))
   );
 
   let settledCount = 0;
+  let totalPaid = 0;
 
   for (const bet of matchingBets) {
-    const sels = Array.isArray(bet.selections) ? bet.selections : [];
+    const sels = Array.isArray(bet.selections) ? bet.selections.map(s => ({ ...s })) : [];
     const stake = Number(bet.stake || 0);
     const isFreebet = Boolean(bet.is_freebet);
 
-    // Если купон — экспресс (несколько событий), проверяем только выбор по этому eventId
-    const targetSel = sels.find(s => String(s.eventId) === String(eventId));
-    if (!targetSel) continue;
+    let changedAny = false;
+    for (const s of sels) {
+      if (String(s.eventId) === String(eventId)) {
+        s.settled = true;
+        if (winnerIndex === -1) {
+          s.legStatus = 'void';
+        } else if (Number(s.outcomeIndex) === Number(winnerIndex)) {
+          s.legStatus = 'won';
+        } else {
+          s.legStatus = 'lost';
+        }
+        changedAny = true;
+      }
+    }
+    if (!changedAny) continue;
 
-    let newStatus = 'lost';
+    const hasLostLeg = sels.some(s => s.legStatus === 'lost');
+    const hasPendingLeg = sels.some(s => !s.legStatus || s.legStatus === 'pending');
+
+    let newBetStatus = null;
     let payout = 0;
 
-    if (winnerIndex === -1) {
-      newStatus = 'void';
-      payout = isFreebet ? 0 : stake;
-    } else if (Number(targetSel.outcomeIndex) === Number(winnerIndex)) {
-      const otherSels = sels.filter(s => String(s.eventId) !== String(eventId));
-      const anyOtherLost = otherSels.some(o => Number(o.outcomeIndex) !== Number(winnerIndex));
-      const anyOtherPending = otherSels.some(o => o.settled !== true);
-
-      if (!anyOtherLost && !anyOtherPending) {
-        const totalOdd = Number(bet.total_odd || targetSel.odd || 1);
-        newStatus = 'won';
-        if (isFreebet) {
-          payout = Number(Math.max(0, stake * (totalOdd - 1) * 0.95).toFixed(3));
-        } else {
-          payout = Number((stake + stake * (totalOdd - 1) * 0.95).toFixed(3));
-        }
+    if (hasLostLeg) {
+      newBetStatus = 'lost';
+      payout = 0;
+    } else if (!hasPendingLeg) {
+      const wonLegs = sels.filter(s => s.legStatus === 'won');
+      if (wonLegs.length === 0) {
+        newBetStatus = 'void';
+        payout = isFreebet ? 0 : stake;
+      } else {
+        const effOdd = wonLegs.reduce((acc, item) => acc * Number(item.odd || 1), 1);
+        newBetStatus = 'won';
+        payout = isFreebet
+          ? Number(Math.max(0, stake * (effOdd - 1) * 0.95).toFixed(3))
+          : Number((stake + stake * (effOdd - 1) * 0.95).toFixed(3));
       }
     }
 
-    if (newStatus !== 'lost' || sels.length === 1) {
-      await sbPatch('bets', `id=eq.${encodeURIComponent(bet.id)}`, {
-        status: newStatus,
-        payout
-      });
+    const patchBody = { selections: sels };
+    if (newBetStatus) {
+      patchBody.status = newBetStatus;
+      patchBody.payout = payout;
+    }
 
-      if (payout > 0 && bet.user_id) {
-        const profiles = await sbSelect('profiles', `id=eq.${encodeURIComponent(bet.user_id)}&select=id,balance,win_streak`);
-        const prof = profiles?.[0];
-        if (prof) {
-          const nextBal = Number((Number(prof.balance || 0) + payout).toFixed(3));
-          const nextStreak = newStatus === 'won' ? Number(prof.win_streak || 0) + 1 : Number(prof.win_streak || 0);
-          await sbPatch('profiles', `id=eq.${encodeURIComponent(bet.user_id)}`, {
-            balance: nextBal,
-            win_streak: nextStreak
-          });
+    await sbPatch('bets', `id=eq.${encodeURIComponent(bet.id)}`, patchBody);
+
+    if (newBetStatus && bet.user_id) {
+      const profiles = await sbSelect('profiles', `id=eq.${encodeURIComponent(bet.user_id)}&select=*`);
+      const prof = profiles?.[0];
+      if (prof) {
+        const profPatch = {};
+        if (payout > 0) {
+          profPatch.balance = Number((Number(prof.balance || 0) + payout).toFixed(3));
+          totalPaid += payout;
         }
-      } else if (newStatus === 'lost' && bet.user_id) {
-        await sbPatch('profiles', `id=eq.${encodeURIComponent(bet.user_id)}`, { win_streak: 0 });
+        if ('win_streak' in prof) {
+          profPatch.win_streak = newBetStatus === 'won' ? Number(prof.win_streak || 0) + 1 : 0;
+        }
+        if (Object.keys(profPatch).length > 0) {
+          await sbPatch('profiles', `id=eq.${encodeURIComponent(bet.user_id)}`, profPatch);
+        }
       }
       settledCount++;
     }
   }
 
-  await sbPatch('events', `id=eq.${encodeURIComponent(eventId)}`, {
-    status: 'finished',
-    winner_index: winnerIndex,
-    settled_at: new Date().toISOString(),
-    ...(scoreText ? { score: scoreText } : {})
-  });
-
+  await markEventFinished(eventId, winnerIndex, scoreText);
+  console.log(`✅ Закрыт матч ${eventId} (winner=${winnerIndex}): купонов=${settledCount}, выплачено=${totalPaid.toFixed(2)} BC`);
   return settledCount;
 }
 
 async function settleEventUniversal(ev, winnerIndex, scoreText = '') {
   try {
-    const rpcRes = await sbRpc('admin_settle_event', {
+    await sbRpc('admin_settle_event', {
       p_event_id: ev.id,
       p_winner_index: winnerIndex,
       p_score: scoreText
     });
-    // Проверяем, действительно ли событие перешло в finished
     const check = await sbSelect('events', `id=eq.${encodeURIComponent(ev.id)}&select=status`);
-    if (check?.[0]?.status === 'finished') {
-      console.log(`✅ Рассчитано через RPC admin_settle_event: ${ev.title} (settled=${rpcRes?.settled ?? '?'})`);
+    const stillPendingBets = await sbSelect('bets', 'status=eq.pending');
+    const leftover = (stillPendingBets || []).filter(b =>
+      Array.isArray(b.selections) && b.selections.some(s => String(s.eventId) === String(ev.id))
+    );
+    if (check?.[0]?.status === 'finished' && leftover.length === 0) {
+      console.log(`✅ Рассчитано через RPC admin_settle_event: ${ev.title}`);
       return;
     }
   } catch (e) {
-    console.warn(`⚠️ RPC admin_settle_event не сработал для ${ev.id}, применяю прямой расчёт в БД:`, e.message);
+    console.warn(`⚠️ RPC admin_settle_event для ${ev.id} вернул ошибку, дочитываем напрямую:`, e.message);
   }
 
-  const count = await settleEventDirectlyInDb(ev.id, winnerIndex, scoreText);
-  console.log(`✅ Рассчитано напрямую в БД: ${ev.title} (winner=${winnerIndex}, купонов обработано=${count})`);
+  await settleEventInDb(ev.id, winnerIndex, scoreText);
 }
 
 /* =========================================================
@@ -425,7 +460,7 @@ async function settleSharpApiEvents(pendingExtEvents) {
 }
 
 async function processPendingEvents() {
-  const activeEvents = await sbSelect('events', 'status=neq.finished');
+  const activeEvents = await sbSelect('events', 'or=(status.neq.finished,status.is.null)');
   if (!Array.isArray(activeEvents)) return;
 
   const now = Date.now();
@@ -491,3 +526,6 @@ main().catch(err => {
   console.error('❌ Фатальная ошибка воркера:', err);
   process.exit(1);
 });
+```[cite: 4]
+
+Замени этим `sync_worker.mjs` и прогони воркфлоу вручную через вкладку **Actions** — если в логах появится конкретная ошибка от Supabase или API, скинь её сюда, и добьём до конца.
