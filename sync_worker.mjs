@@ -7,22 +7,27 @@ if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY) {
   process.exit(1);
 }
 
-/* Встроенный клиент Supabase REST/RPC на чистом fetch (без внешних npm-пакетов) */
+const sbHeaders = {
+  apikey: SUPABASE_SERVICE_KEY,
+  Authorization: `Bearer ${SUPABASE_SERVICE_KEY}`,
+  'Content-Type': 'application/json'
+};
+
 async function sbRpc(fnName, params = {}) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fnName}`, {
     method: 'POST',
-    headers: {
-      apikey: SUPABASE_SERVICE_KEY,
-      Authorization: `Bearer ${SUPABASE_SERVICE_KEY}`,
-      'Content-Type': 'application/json'
-    },
+    headers: sbHeaders,
     body: JSON.stringify(params)
   });
+  const txt = await res.text();
   if (!res.ok) {
-    const errTxt = await res.text();
-    throw new Error(`RPC ${fnName} (${res.status}): ${errTxt}`);
+    throw new Error(`RPC ${fnName} (${res.status}): ${txt}`);
   }
-  return res.json().catch(() => ({}));
+  try {
+    return JSON.parse(txt);
+  } catch {
+    return { ok: true };
+  }
 }
 
 async function sbSelect(table, query = '') {
@@ -39,13 +44,27 @@ async function sbSelect(table, query = '') {
   return res.json();
 }
 
+async function sbPatch(table, filterQuery, bodyObj) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${filterQuery}`, {
+    method: 'PATCH',
+    headers: {
+      ...sbHeaders,
+      Prefer: 'return=representation'
+    },
+    body: JSON.stringify(bodyObj)
+  });
+  if (!res.ok) {
+    const errTxt = await res.text();
+    throw new Error(`PATCH ${table} (${res.status}): ${errTxt}`);
+  }
+  return res.json().catch(() => []);
+}
+
 async function sbUpsertEvents(rows) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/events?on_conflict=id`, {
     method: 'POST',
     headers: {
-      apikey: SUPABASE_SERVICE_KEY,
-      Authorization: `Bearer ${SUPABASE_SERVICE_KEY}`,
-      'Content-Type': 'application/json',
+      ...sbHeaders,
       Prefer: 'resolution=merge-duplicates,return=minimal'
     },
     body: JSON.stringify(rows)
@@ -56,7 +75,6 @@ async function sbUpsertEvents(rows) {
   }
 }
 
-/* Конвертация вероятности (0..1) в кэф с маржой 5% */
 function probToOdd(prob) {
   const p = Number(prob);
   if (!Number.isFinite(p) || p <= 0.02) return 18.0;
@@ -110,6 +128,103 @@ function buildExtraMarkets(outcomes) {
       ]
     }
   ];
+}
+
+/* =========================================================
+   РАСЧЁТ СТАВОК ПО МАТЧУ (RPC + ПРЯМОЙ ФОЛЛБЭК В БД)
+   ========================================================= */
+async function settleEventDirectlyInDb(eventId, winnerIndex, scoreText = '') {
+  const pendingBets = await sbSelect('bets', 'status=eq.pending');
+  const matchingBets = (pendingBets || []).filter(b =>
+    Array.isArray(b.selections) && b.selections.some(s => String(s.eventId) === String(eventId))
+  );
+
+  let settledCount = 0;
+
+  for (const bet of matchingBets) {
+    const sels = Array.isArray(bet.selections) ? bet.selections : [];
+    const stake = Number(bet.stake || 0);
+    const isFreebet = Boolean(bet.is_freebet);
+
+    // Если купон — экспресс (несколько событий), проверяем только выбор по этому eventId
+    const targetSel = sels.find(s => String(s.eventId) === String(eventId));
+    if (!targetSel) continue;
+
+    let newStatus = 'lost';
+    let payout = 0;
+
+    if (winnerIndex === -1) {
+      newStatus = 'void';
+      payout = isFreebet ? 0 : stake;
+    } else if (Number(targetSel.outcomeIndex) === Number(winnerIndex)) {
+      const otherSels = sels.filter(s => String(s.eventId) !== String(eventId));
+      const anyOtherLost = otherSels.some(o => Number(o.outcomeIndex) !== Number(winnerIndex));
+      const anyOtherPending = otherSels.some(o => o.settled !== true);
+
+      if (!anyOtherLost && !anyOtherPending) {
+        const totalOdd = Number(bet.total_odd || targetSel.odd || 1);
+        newStatus = 'won';
+        if (isFreebet) {
+          payout = Number(Math.max(0, stake * (totalOdd - 1) * 0.95).toFixed(3));
+        } else {
+          payout = Number((stake + stake * (totalOdd - 1) * 0.95).toFixed(3));
+        }
+      }
+    }
+
+    if (newStatus !== 'lost' || sels.length === 1) {
+      await sbPatch('bets', `id=eq.${encodeURIComponent(bet.id)}`, {
+        status: newStatus,
+        payout
+      });
+
+      if (payout > 0 && bet.user_id) {
+        const profiles = await sbSelect('profiles', `id=eq.${encodeURIComponent(bet.user_id)}&select=id,balance,win_streak`);
+        const prof = profiles?.[0];
+        if (prof) {
+          const nextBal = Number((Number(prof.balance || 0) + payout).toFixed(3));
+          const nextStreak = newStatus === 'won' ? Number(prof.win_streak || 0) + 1 : Number(prof.win_streak || 0);
+          await sbPatch('profiles', `id=eq.${encodeURIComponent(bet.user_id)}`, {
+            balance: nextBal,
+            win_streak: nextStreak
+          });
+        }
+      } else if (newStatus === 'lost' && bet.user_id) {
+        await sbPatch('profiles', `id=eq.${encodeURIComponent(bet.user_id)}`, { win_streak: 0 });
+      }
+      settledCount++;
+    }
+  }
+
+  await sbPatch('events', `id=eq.${encodeURIComponent(eventId)}`, {
+    status: 'finished',
+    winner_index: winnerIndex,
+    settled_at: new Date().toISOString(),
+    ...(scoreText ? { score: scoreText } : {})
+  });
+
+  return settledCount;
+}
+
+async function settleEventUniversal(ev, winnerIndex, scoreText = '') {
+  try {
+    const rpcRes = await sbRpc('admin_settle_event', {
+      p_event_id: ev.id,
+      p_winner_index: winnerIndex,
+      p_score: scoreText
+    });
+    // Проверяем, действительно ли событие перешло в finished
+    const check = await sbSelect('events', `id=eq.${encodeURIComponent(ev.id)}&select=status`);
+    if (check?.[0]?.status === 'finished') {
+      console.log(`✅ Рассчитано через RPC admin_settle_event: ${ev.title} (settled=${rpcRes?.settled ?? '?'})`);
+      return;
+    }
+  } catch (e) {
+    console.warn(`⚠️ RPC admin_settle_event не сработал для ${ev.id}, применяю прямой расчёт в БД:`, e.message);
+  }
+
+  const count = await settleEventDirectlyInDb(ev.id, winnerIndex, scoreText);
+  console.log(`✅ Рассчитано напрямую в БД: ${ev.title} (winner=${winnerIndex}, купонов обработано=${count})`);
 }
 
 /* =========================================================
@@ -257,12 +372,7 @@ async function settlePolymarketEvent(ev) {
       else if (p1 >= 0.95 && p0 < 0.2) winnerIdx = 1;
       else if (!mkt.closed) return false;
 
-      console.log(`✅ Polymarket закрыл ${ev.title} -> winner_index = ${winnerIdx}`);
-      await sbRpc('admin_settle_event', {
-        p_event_id: ev.id,
-        p_winner_index: winnerIdx,
-        p_score: ''
-      });
+      await settleEventUniversal(ev, winnerIdx, '');
       return true;
     }
   } catch (e) {
@@ -310,12 +420,7 @@ async function settleSharpApiEvents(pendingExtEvents) {
       winnerIdx = hasDraw ? 1 : -1;
     }
 
-    console.log(`✅ SharpAPI закрыл ${ev.title} (${hScore}:${aScore}) -> winner_index = ${winnerIdx}`);
-    await sbRpc('admin_settle_event', {
-      p_event_id: ev.id,
-      p_winner_index: winnerIdx,
-      p_score: `${hScore}:${aScore}`
-    });
+    await settleEventUniversal(ev, winnerIdx, `${hScore}:${aScore}`);
   }
 }
 
@@ -336,7 +441,7 @@ async function processPendingEvents() {
       const elapsedHrs = (now - new Date(ev.start_time).getTime()) / 3600000;
       if (elapsedHrs >= 14) {
         console.log(`⏱ Таймаут 14ч для ${ev.title} -> возврат`);
-        await sbRpc('admin_settle_event', { p_event_id: ev.id, p_winner_index: -1, p_score: '' });
+        await settleEventUniversal(ev, -1, '');
       }
     }
   }
@@ -347,7 +452,7 @@ async function processPendingEvents() {
     const elapsedHrs = (now - new Date(ev.start_time).getTime()) / 3600000;
     if (elapsedHrs >= 14) {
       console.log(`⏱ Таймаут 14ч для ${ev.title} -> возврат`);
-      await sbRpc('admin_settle_event', { p_event_id: ev.id, p_winner_index: -1, p_score: '' });
+      await settleEventUniversal(ev, -1, '');
     }
   }
 }
