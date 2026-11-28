@@ -40,7 +40,6 @@
     --nav-safe-bottom: max(env(safe-area-inset-bottom, 0px), 46px);
   }
 
-  /* Неоновые палитры */
   body[data-theme="purple"] {
     --accent: #c084fc;
     --accent-2: #a855f7;
@@ -139,20 +138,32 @@
     display: flex; align-items: center; justify-content: center; gap: 7px;
     box-shadow: 0 6px 20px rgba(59, 130, 246, 0.35);
     margin-bottom: 10px;
+    text-decoration: none;
+  }
+
+  .btn-tg-channel {
+    width: 100%;
+    background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%);
+    color: #fff;
+    border: 1px solid rgba(56, 189, 248, 0.5);
+    border-radius: 11px; padding: 10px 14px;
+    font-size: 13px; font-weight: 800; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+    box-shadow: 0 6px 20px rgba(14, 165, 233, 0.3);
+    text-decoration: none;
   }
 
   .rules-check-row {
-    display: flex; align-items: flex-start; gap: 9px;
+    display: flex; align-items: center; gap: 9px;
     background: var(--surface-2); border: 1px solid var(--border-strong);
     border-radius: 11px; padding: 10px 11px; margin-bottom: 12px;
-    cursor: pointer; font-size: 12px; color: var(--text); line-height: 1.4;
+    cursor: pointer; font-size: 12.5px; color: var(--text); line-height: 1.4;
   }
-  .rules-check-row input { margin-top: 2px; width: 16px; height: 16px; accent-color: var(--accent); flex-shrink: 0; cursor: pointer; }
+  .rules-check-row input { width: 16px; height: 16px; accent-color: var(--accent); flex-shrink: 0; cursor: pointer; }
 
   .rule-block { background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 12px; padding: 12px 13px; margin-bottom: 9px; }
   .rule-block-head { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 800; color: #fff; margin-bottom: 4px; }
   .rule-block-text { font-size: 12px; color: var(--text-dim); line-height: 1.48; }
-  .rule-warn-box { background: rgba(244, 63, 94, 0.1); border: 1px solid rgba(244, 63, 94, 0.35); border-radius: 12px; padding: 11px 13px; font-size: 12px; color: #fda4af; line-height: 1.45; margin-bottom: 12px; }
 
   .easter-egg-box {
     margin-top: 12px;
@@ -459,7 +470,7 @@
   }
   .mine-cell.dim { opacity: 0.55; }
 
-  /* 24/7 Дабл (x2 / x2 / x14) */
+  /* 24/7 Дабл */
   .double-track-wrap {
     position: relative;
     overflow: hidden;
@@ -799,12 +810,11 @@
 
     <label class="rules-check-row" id="authRulesCheckWrap">
       <input type="checkbox" id="authRulesCheckbox" onchange="onRulesCheckboxChange()">
-      <span>
-        Я прочитал и принимаю <strong>Правила BetLove</strong>: подтверждаю, что это мой первый и единственный аккаунт, а никнейм не содержит оскорблений.
-      </span>
+      <span>Я прочёл и принимаю <strong>Правила проекта BetLove</strong></span>
     </label>
 
-    <button id="authSubmitBtn" class="btn btn-gold btn-full" onclick="submitCloudAuth()">Войти в аккаунт</button>
+    <button id="authSubmitBtn" class="btn btn-gold btn-full" style="margin-bottom:8px;" onclick="submitCloudAuth()">Войти в аккаунт</button>
+    <a class="btn-tg-channel" href="https://t.me/betlove_io" target="_blank" rel="noopener noreferrer">✈️ Наш Telegram-канал @betlove_io</a>
     <div id="authErrorMsg" style="font-size:11.5px;color:var(--red);text-align:center;margin-top:8px;min-height:16px;"></div>
   </div>
 </div>
@@ -819,7 +829,7 @@
     <button type="button" class="btn-blue-rules" onclick="openRulesModal(false)">📖 Открыть полный текст правил</button>
     <label class="rules-check-row">
       <input type="checkbox" id="gateRulesCheckbox">
-      <span>Я принимаю правила BetLove и обязуюсь сообщать об ошибках в Telegram <strong>@debokiyy</strong>.</span>
+      <span>Я прочёл и принимаю <strong>Правила проекта BetLove</strong></span>
     </label>
     <button class="btn btn-primary btn-full" style="margin-bottom:8px;" onclick="confirmExistingUserRules()">✅ Принять и продолжить</button>
     <button class="btn btn-danger btn-sm btn-full" onclick="logoutCloudUser()">Выйти из аккаунта</button>
@@ -835,7 +845,7 @@
       <div style="font-size:11px;color:var(--text-dim);margin-bottom:3px;">Причина блокировки:</div>
       <div style="font-size:13.5px;font-weight:800;color:#fff;" id="banReasonDisplay">Нарушение правил проекта</div>
     </div>
-    <a class="btn btn-blue btn-full" style="text-decoration:none;margin-bottom:8px;" href="https://t.me/debokiyy" target="_blank" rel="noopener">✉️ Написать @debokiyy</a>
+    <a class="btn btn-blue btn-full" style="text-decoration:none;margin-bottom:8px;" href="https://t.me/debokiyy" target="_blank" rel="noopener noreferrer">✉️ Написать @debokiyy</a>
     <button class="btn btn-secondary btn-full" onclick="logoutCloudUser()">Выйти из аккаунта</button>
   </div>
 </div>
@@ -881,13 +891,13 @@
   </div>
 
   <div class="topbar-right">
-    <button id="manualSyncBtn" class="icon-action-btn" onclick="triggerManualSync()" title="Синхронизировать линию (и запустить GitHub Actions для админа)">
+    <button id="manualSyncBtn" class="icon-action-btn" onclick="triggerManualSync()" title="Синхронизировать линию и запустить GitHub Actions">
       <span>↻</span><span class="mobile-hide-lbl" style="font-size:11px;">Синк</span>
     </button>
 
     <button class="icon-action-btn" onclick="openSettingsSheet()" title="Настройки тем, неона, звука и GitHub Actions">⚙</button>
 
-    <!-- Скрытый вход в админку: 10 кликов по @debokiy • Cloud -->
+    <!-- Скрытый вход в админку: 10 кликов -->
     <div class="cloud-secret-pill" id="pcClockDisplay" onclick="onCloudPillClick()">
       <span id="cloudPillName">@debokiy</span><span class="cloud-suffix"> • Cloud</span>
     </div>
@@ -1013,7 +1023,7 @@
           <button class="mode-btn" id="g247BtnNardy" onclick="setGame247('nardy')">🎲 Нарды</button>
         </div>
 
-        <!-- 1. NEON CRASH (15 сек обратный отсчёт + шанс краша на 1.00x) -->
+        <!-- 1. NEON CRASH -->
         <div id="game247CrashBox">
           <div class="crash-arena">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
@@ -1050,12 +1060,12 @@
               <button class="btn btn-secondary btn-sm" onclick="document.getElementById('crashStakeInput').value=Math.max(1,Math.floor(userProfile?.balance||0))">MAX</button>
             </div>
             <button id="crashMainBtn" class="btn btn-gold btn-full" style="font-size:14px;padding:12px;" onclick="onCrashActionClick()">
-              🚀 Поставить на следующий раунд
+              🚀 Поставить в раунд
             </button>
           </div>
         </div>
 
-        <!-- 2. МИНЫ 5x5 (выбор 3, 5, 7, 9, 11 мин) -->
+        <!-- 2. МИНЫ 5x5 -->
         <div id="game247MinesBox" class="hidden">
           <div class="panel">
             <div class="panel-title">
@@ -1094,7 +1104,7 @@
           </div>
         </div>
 
-        <!-- 3. ДАБЛ (Красное x2 / Чёрное x2 / Зеро x14 с маржой) -->
+        <!-- 3. ДАБЛ -->
         <div id="game247DoubleBox" class="hidden">
           <div class="panel">
             <div class="panel-title">
@@ -1221,7 +1231,7 @@
       </div>
     </div>
 
-    <!-- Вкладка Ставки + Другие игроки и запросы админки (только для админа) -->
+    <!-- Вкладка Ставки -->
     <div id="tab-bets" class="hidden">
       <div class="mode-switch" id="betsModeBar">
         <button class="mode-btn active" id="betsSubActive" onclick="setBetsSub('active')">
@@ -1372,13 +1382,14 @@
       </div>
 
       <div class="panel">
-        <div class="panel-title"><span>👤 Профиль и правила</span><span class="fb-badge" id="profileRoleBadge">Игрок</span></div>
+        <div class="panel-title"><span>👤 Профиль, канал и правила</span><span class="fb-badge" id="profileRoleBadge">Игрок</span></div>
         <div style="font-size:12.5px;color:var(--text-dim);margin-bottom:10px;">Аккаунт: <strong style="color:#fff;" id="profileUsernameText">@user</strong></div>
+        <a class="btn-tg-channel" style="margin-bottom:8px;" href="https://t.me/betlove_io" target="_blank" rel="noopener noreferrer">✈️ Официальный Telegram-канал @betlove_io</a>
         <button type="button" class="btn-blue-rules" onclick="openRulesModal(true)">📜 Правила проекта BetLove</button>
         <button class="btn btn-danger btn-sm btn-full" onclick="logoutCloudUser()">🚪 Выйти из аккаунта</button>
       </div>
 
-      <div class="build-footer">Сборка приложения: 3.0 Neon • 24/7 & Cloud Sync</div>
+      <div class="build-footer">Сборка приложения: 3.1 Neon • 24/7 & Cloud Sync</div>
     </div>
 
   </main>
@@ -1457,7 +1468,7 @@
   <button class="nav-item" data-tab="stats" onclick="switchTab('stats')"><span class="nav-icon">🏆</span><span>Топ</span></button>
 </nav>
 
-<!-- Модалка настроек интерфейса + GitHub Actions токен (для админа) -->
+<!-- Модалка настроек интерфейса + GitHub Actions токен с глазиком и кнопкой Сохранить -->
 <div id="settingsSheetBackdrop" class="sheet-backdrop" onclick="closeSheetOnBackdrop(event, 'settingsSheetBackdrop')">
   <div class="sheet">
     <div class="sheet-handle"></div>
@@ -1519,13 +1530,20 @@
 
     <div id="adminGhDispatchSetting" class="hidden" style="margin-top:12px;padding-top:12px;border-top:1px dashed var(--border-strong);">
       <div style="font-size:12.5px;font-weight:800;color:var(--accent);margin-bottom:4px;">👑 Прямой запуск GitHub Actions (по кнопке «↻ Синк»)</div>
-      <div style="font-size:11px;color:var(--text-dim);margin-bottom:8px;">Токен хранится только локально в твоём браузере. При нажатии «↻ Синк» запускает воркер в <strong>gosalapov85-oss/BetLove</strong>.</div>
-      <input id="ghPatInput" type="password" class="input" placeholder="GitHub Personal Access Token (workflow)..." onchange="saveUiSettings()">
+      <div style="font-size:11px;color:var(--text-dim);margin-bottom:8px;">
+        Токен хранится локально в браузере. При нажатии «↻ Синк» запускает <strong>sync.yml</strong> в <strong>gosalapov85-oss/BetLove</strong>.
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <input id="ghPatInput" type="password" class="input" placeholder="Вставь ghp_... токен..." style="flex:1;font-family:monospace;font-size:12px;">
+        <button type="button" class="btn btn-secondary" id="ghPatEyeBtn" onclick="toggleGhPatVisibility()" title="Показать / скрыть токен" style="padding:10px 12px;">👁</button>
+        <button type="button" class="btn btn-primary" onclick="saveGhTokenExplicit()">💾 Сохранить</button>
+      </div>
+      <div id="ghPatSavedStatus" style="font-size:11px;color:var(--text-dim);margin-top:6px;"></div>
     </div>
   </div>
 </div>
 
-<!-- Скрытая модалка после 10 кликов по @debokiy • Cloud -->
+<!-- Скрытая модалка после 10 кликов -->
 <div id="secretAdminBackdrop" class="sheet-backdrop" onclick="closeSheetOnBackdrop(event, 'secretAdminBackdrop')">
   <div class="sheet" style="max-width:420px;">
     <div class="sheet-handle"></div>
@@ -1574,8 +1592,11 @@
   <div class="sheet">
     <div class="sheet-handle"></div>
     <div class="panel-title" style="margin-bottom:8px;"><span>🎟 Как получить промокоды?</span><button class="btn btn-secondary btn-sm" onclick="closeSheet('promoInfoSheetBackdrop')">✕</button></div>
-    <div style="background:var(--surface-2);border:1px solid var(--border-strong);border-radius:12px;padding:14px;margin-bottom:12px;font-size:13px;">Промокоды раздаются администрацией в розыгрышах и пасхалках сайта.</div>
-    <button class="btn btn-gold btn-full" onclick="closeSheet('promoInfoSheetBackdrop')">Понятно</button>
+    <div style="background:var(--surface-2);border:1px solid var(--border-strong);border-radius:12px;padding:14px;margin-bottom:12px;font-size:13px;line-height:1.5;">
+      Новые промокоды на фрибеты регулярно публикуются в нашем Telegram-канале <strong style="color:var(--accent);">@betlove_io</strong>, а также спрятаны в пасхалках сайта.
+    </div>
+    <a class="btn-tg-channel" style="margin-bottom:8px;" href="https://t.me/betlove_io" target="_blank" rel="noopener noreferrer">✈️ Перейти в канал @betlove_io</a>
+    <button class="btn btn-secondary btn-full" onclick="closeSheet('promoInfoSheetBackdrop')">Закрыть</button>
   </div>
 </div>
 
@@ -1680,13 +1701,10 @@ let cloudPillTapCount = 0;
 let cloudPillTapTimer = null;
 let soundEnabled = true;
 
-/* История движения кэфов */
 let oddsHistoryMap = JSON.parse(localStorage.getItem('betlove_odds_history') || '{}');
-
 let adminSourceView = localStorage.getItem('betlove_admin_view_src') || 'all';
 let globalVisibleBookmakers = { polymarket: true, sharpapi: true, manual: true };
 
-/* Состояние Нард */
 let nardyChip = 100;
 let nardyPicks = [];
 let nardyLastRoundPicks = [];
@@ -1695,8 +1713,7 @@ let isNardyRolling = false;
 let nardyCurrentRed = 5;
 let nardyCurrentYellow = 2;
 
-/* Состояние Neon Crash (15с отсчёт + шанс взрыва на 1.00x) */
-let crashState = 'waiting'; // waiting | flying | crashed
+let crashState = 'waiting';
 let crashCountdown = 15.0;
 let crashCurrentMult = 1.00;
 let crashTargetPoint = 1.00;
@@ -1706,22 +1723,19 @@ let crashCashedOut = false;
 let crashHistory = [1.00, 2.41, 1.38, 6.85, 1.12, 3.19];
 let crashLoopTimer = null;
 
-/* Состояние Мины 5x5 (только 3, 5, 7, 9, 11 мин) */
 let minesActive = false;
 let minesStake = 0;
 let minesCount = 5;
-let minesBoard = []; // 25 cells: 'mine' | 'gem'
-let minesRevealed = []; // boolean[25]
+let minesBoard = [];
+let minesRevealed = [];
 let minesSafeOpened = 0;
 
-/* Состояние Дабл */
 let isDoubleSpinning = false;
 const DOUBLE_PATTERN = ['green','red','black','red','black','red','black','red','black','red','black','red','black','red','black'];
 
 function isOwnerDebokiy() { return String(userProfile?.username || '').toLowerCase() === 'debokiy'; }
 function isEffectiveAdmin() { return isOwnerDebokiy() || Boolean(userProfile && userProfile.is_admin); }
 
-/* Web Audio звуки */
 function playUiTone(type = 'click') {
   if (!soundEnabled) return;
   try {
@@ -1753,7 +1767,46 @@ function playUiTone(type = 'click') {
   } catch (e) {}
 }
 
-/* Настройки интерфейса */
+function updateGhTokenStatusLabel() {
+  const statusEl = document.getElementById('ghPatSavedStatus');
+  if (!statusEl) return;
+  const saved = localStorage.getItem('betlove_gh_pat') || '';
+  if (saved) {
+    statusEl.style.color = 'var(--green)';
+    statusEl.textContent = `✅ Токен сохранён в браузере (${saved.slice(0, 7)}...${saved.slice(-4)})`;
+  } else {
+    statusEl.style.color = 'var(--text-dim)';
+    statusEl.textContent = '⚠️ Токен пока не сохранён — вставь ghp_... и нажми «Сохранить»';
+  }
+}
+
+function toggleGhPatVisibility() {
+  const inp = document.getElementById('ghPatInput');
+  const btn = document.getElementById('ghPatEyeBtn');
+  if (!inp) return;
+  if (inp.type === 'password') {
+    inp.type = 'text';
+    if (btn) btn.textContent = '🙈';
+  } else {
+    inp.type = 'password';
+    if (btn) btn.textContent = '👁';
+  }
+}
+
+function saveGhTokenExplicit() {
+  const inp = document.getElementById('ghPatInput');
+  if (!inp) return;
+  const val = inp.value.trim();
+  if (val) {
+    localStorage.setItem('betlove_gh_pat', val);
+    showToast('💾 GitHub токен сохранён!');
+  } else {
+    localStorage.removeItem('betlove_gh_pat');
+    showToast('🗑 GitHub токен очищен');
+  }
+  updateGhTokenStatusLabel();
+}
+
 function loadUiSettings() {
   try {
     const saved = JSON.parse(localStorage.getItem('betlove_ui_settings') || '{}');
@@ -1774,7 +1827,12 @@ function loadUiSettings() {
     if (document.getElementById('uiCompactCheck')) document.getElementById('uiCompactCheck').checked = compact === '1';
     if (document.getElementById('uiMotionCheck')) document.getElementById('uiMotionCheck').checked = motion === '1';
     if (document.getElementById('uiSoundCheck')) document.getElementById('uiSoundCheck').checked = soundEnabled;
-    if (document.getElementById('ghPatInput')) document.getElementById('ghPatInput').value = ghPat;
+    if (document.getElementById('ghPatInput')) {
+      document.getElementById('ghPatInput').value = ghPat;
+      document.getElementById('ghPatInput').type = 'password';
+    }
+    if (document.getElementById('ghPatEyeBtn')) document.getElementById('ghPatEyeBtn').textContent = '👁';
+    updateGhTokenStatusLabel();
   } catch (e) {}
 }
 
@@ -1784,12 +1842,8 @@ function saveUiSettings() {
   const compact = !!document.getElementById('uiCompactCheck')?.checked;
   const motion = document.getElementById('uiMotionCheck')?.checked !== false;
   const sound = document.getElementById('uiSoundCheck')?.checked !== false;
-  const ghPat = (document.getElementById('ghPatInput')?.value || '').trim();
 
   localStorage.setItem('betlove_ui_settings', JSON.stringify({ theme, neon, compact, motion, sound }));
-  if (ghPat) localStorage.setItem('betlove_gh_pat', ghPat);
-  else localStorage.removeItem('betlove_gh_pat');
-
   loadUiSettings();
   showToast('🎨 Настройки сохранены');
 }
@@ -1800,7 +1854,6 @@ function openSettingsSheet() {
   document.getElementById('settingsSheetBackdrop').classList.add('open');
 }
 
-/* Скрытый вход в админку: 10 кликов по @debokiy • Cloud */
 function onCloudPillClick() {
   cloudPillTapCount += 1;
   clearTimeout(cloudPillTapTimer);
@@ -1829,7 +1882,6 @@ async function submitSecretAdminCode() {
   showToast(data.instant ? '👑 Права администратора @debokiy активны!' : '⏳ Заявка отправлена @debokiy во вкладке «Ставки»');
 }
 
-/* Статус-индикатор синка и реальный запуск GitHub Actions */
 function updateSyncIndicator(state, text) {
   const pill = document.getElementById('syncStatusPill');
   const txt = document.getElementById('syncStatusText');
@@ -1847,31 +1899,41 @@ async function triggerManualSync() {
   playUiTone('click');
 
   try {
-    const ghPat = localStorage.getItem('betlove_gh_pat') || '';
-    if (isEffectiveAdmin() && ghPat) {
-      const wfRes = await fetch('https://api.github.com/repos/gosalapov85-oss/BetLove/actions/workflows/sync.yml/dispatches', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${ghPat}`,
-          Accept: 'application/vnd.github+json',
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ ref: 'main' })
-      });
-      if (wfRes.ok) showToast('🚀 GitHub Actions воркер запущен!');
+    const ghPat = (localStorage.getItem('betlove_gh_pat') || '').trim();
+    if (isEffectiveAdmin()) {
+      if (!ghPat) {
+        showToast('⚠️ Укажи и сохрани GitHub токен в ⚙ Настройках');
+      } else {
+        const wfRes = await fetch('https://api.github.com/repos/gosalapov85-oss/BetLove/actions/workflows/sync.yml/dispatches', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${ghPat}`,
+            Accept: 'application/vnd.github+json',
+            'X-GitHub-Api-Version': '2022-11-28',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ ref: 'main' })
+        });
+        if (wfRes.status === 204 || wfRes.ok) {
+          showToast('🚀 GitHub Actions (sync.yml) запущен!');
+        } else {
+          const errJson = await wfRes.json().catch(() => ({}));
+          showToast(`❌ GitHub ${wfRes.status}: ${errJson.message || 'Ошибка токена или sync.yml'}`);
+        }
+      }
     }
 
-    await syncAllCloudData(true);
+    await syncAllCloudData(false);
     const tStr = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     updateSyncIndicator('ok', `Синк: ${tStr}`);
   } catch (e) {
     updateSyncIndicator('err', 'Ошибка синка');
+    showToast('❌ Ошибка сети при синке');
   } finally {
     if (btn) btn.classList.remove('spin-active');
   }
 }
 
-/* Отслеживание истории движения кэфов */
 function trackOddsMovement(events) {
   if (!Array.isArray(events)) return;
   let changed = false;
@@ -1906,7 +1968,7 @@ function showToast(msg) {
   el.textContent = msg;
   el.classList.add('show');
   clearTimeout(window._toastTimer);
-  window._toastTimer = setTimeout(() => el.classList.remove('show'), 2700);
+  window._toastTimer = setTimeout(() => el.classList.remove('show'), 2900);
 }
 function formatCoins(val) { return Number(val || 0).toFixed(3); }
 function formatShort(val) { return Number(val || 0).toFixed(2); }
@@ -2159,9 +2221,7 @@ async function adminHideEvent(eventId) {
   showToast('🗑 Матч убран из линии');
 }
 
-/* =========================================================
-   РАЗДЕЛ 24/7: КРАШ (15с), МИНЫ 5x5 (3,5,7,9,11), ДАБЛ, НАРДЫ
-   ========================================================= */
+/* РАЗДЕЛ 24/7 */
 function setGame247(game) {
   game247Tab = game;
   playUiTone('click');
@@ -2176,9 +2236,7 @@ function setGame247(game) {
   if (game === 'double') buildDoubleStrip();
 }
 
-/* 1. NEON CRASH */
 function generateCrashPointWithMargin() {
-  // ~5% шанс мгновенного взрыва на 1.00x (ракета не летит) + маржа ~5%
   const r = Math.random();
   if (r < 0.055) return 1.00;
   const raw = 0.945 / (1 - r);
@@ -2192,7 +2250,6 @@ function drawCrashCanvas() {
   const w = canvas.width, h = canvas.height;
   ctx.clearRect(0, 0, w, h);
 
-  // Сетка
   ctx.strokeStyle = 'rgba(255,255,255,0.05)';
   ctx.lineWidth = 1;
   for (let x = 40; x < w; x += 60) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
@@ -2212,7 +2269,6 @@ function drawCrashCanvas() {
   ctx.strokeStyle = strokeCol;
   ctx.stroke();
 
-  // Точка / ракета
   ctx.beginPath();
   ctx.arc(endX, endY, 7, 0, Math.PI * 2);
   ctx.fillStyle = strokeCol;
@@ -2285,7 +2341,6 @@ function startCrashEngine() {
         crashTargetPoint = generateCrashPointWithMargin();
         crashCurrentMult = 1.00;
         if (crashTargetPoint <= 1.00) {
-          // Взрыв прямо на 1.00x!
           crashState = 'crashed';
           crashHistory.unshift(1.00);
           if (crashHistory.length > 14) crashHistory.pop();
@@ -2300,7 +2355,6 @@ function startCrashEngine() {
         }
       }
     } else if (crashState === 'flying') {
-      // Долгий азартный рост с плавным ускорением
       const growth = 0.075 + (crashCurrentMult - 1) * 0.048;
       crashCurrentMult = Number((crashCurrentMult + growth * dt).toFixed(2));
 
@@ -2353,14 +2407,13 @@ function onCrashActionClick() {
   }
 }
 
-/* 2. МИНЫ 5x5 (3, 5, 7, 9, 11 мин) */
+/* Мины 5x5 */
 function calcMinesMultiplier(mines, safeOpened) {
   if (safeOpened <= 0) return 1.00;
   let prob = 1;
   for (let i = 0; i < safeOpened; i++) {
     prob *= (25 - mines - i) / (25 - i);
   }
-  // Маржа 5% (RTP ~95%)
   return Number(Math.max(1.03, (0.95 / prob)).toFixed(2));
 }
 
@@ -2431,7 +2484,6 @@ async function onMinesMainBtn() {
     minesSafeOpened = 0;
     minesRevealed = Array(25).fill(false);
 
-    // Расставляем мины
     const indices = Array.from({ length: 25 }, (_, i) => i);
     for (let i = indices.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -2477,14 +2529,14 @@ async function clickMineCell(idx) {
   }
 }
 
-/* 3. ДАБЛ (Красное x2 / Чёрное x2 / Зеро x14 с маржой) */
+/* Дабл */
 function buildDoubleStrip() {
   const strip = document.getElementById('doubleStrip');
   if (!strip) return;
   let html = '';
   for (let rep = 0; rep < 6; rep++) {
     DOUBLE_PATTERN.forEach((col, i) => {
-      const lbl = col === 'green' ? '0' : (i % 2 === 1 ? i : i);
+      const lbl = col === 'green' ? '0' : i;
       const mult = col === 'green' ? '14x' : '2x';
       html += `<div class="dbl-tile ${col}"><span>${lbl}</span><span style="font-size:10px;opacity:0.75;">${mult}</span></div>`;
     });
@@ -2502,12 +2554,11 @@ async function playDoubleSpin(choice) {
   ['dblBtnRed', 'dblBtnGreen', 'dblBtnBlack'].forEach(id => { document.getElementById(id).disabled = true; });
   playUiTone('click');
 
-  // Маржа заведения (~93.3% RTP): Зеро выпадает с вероятностью 1/15 (~6.67%), а красное/чёрное по 7/15 (~46.67%) при кэфе 2.00x
-  const roll = Math.floor(Math.random() * DOUBLE_PATTERN.length); // 0..14
+  const roll = Math.floor(Math.random() * DOUBLE_PATTERN.length);
   const landedColor = DOUBLE_PATTERN[roll];
 
   const strip = document.getElementById('doubleStrip');
-  const tileW = 64; // 58px + 6px gap
+  const tileW = 64;
   const targetIndex = 15 * 4 + roll;
   const jitter = (Math.random() - 0.5) * 28;
   const offset = targetIndex * tileW + 29 + jitter;
@@ -2542,7 +2593,7 @@ async function playDoubleSpin(choice) {
   }, 3500);
 }
 
-/* 4. НАРДЫ */
+/* Нарды */
 function renderDiePips(containerId, faceVal) {
   const box = document.getElementById(containerId);
   if (!box) return;
@@ -2664,9 +2715,7 @@ function renderNardyTab() {
   renderResults24h();
 }
 
-/* =========================================================
-   ЛИНИЯ МАТЧЕЙ + ДВИЖЕНИЕ КЭФОВ + ИНДИКАТОР СТАВОК ИГРОКОВ
-   ========================================================= */
+/* Линия и Лайв */
 function renderHeader() {
   if (!userProfile) return;
   document.getElementById('headerBalance').textContent = formatCoins(userProfile.balance);
@@ -3114,9 +3163,6 @@ async function placeBet() {
   setTimeout(() => ov.classList.remove('active'), 1750);
 }
 
-/* =========================================================
-   СТАВКИ + ПРЕМАТЧ КЭШАУТ ДО НАЧАЛА МАТЧА + ДРУГИЕ ИГРОКИ
-   ========================================================= */
 function canPrematchCashout(bet) {
   if (!bet || bet.status !== 'pending' || bet.is_freebet) return false;
   const sels = Array.isArray(bet.selections) ? bet.selections : [];
@@ -3256,7 +3302,6 @@ function renderBetsTab() {
   }).join('');
 }
 
-/* Прочие модули (Стрик, Колесо, Промо, Статистика, Чат, Модерация) */
 function getStreakVisualState() {
   const rawStreak = Number(userProfile?.daily_streak || 0);
   const lastAt = userProfile?.last_daily_at ? new Date(userProfile.last_daily_at).getTime() : 0;
