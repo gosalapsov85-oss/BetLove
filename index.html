@@ -1904,21 +1904,35 @@ async function triggerManualSync() {
       if (!ghPat) {
         showToast('⚠️ Укажи и сохрани GitHub токен в ⚙ Настройках');
       } else {
-        const wfRes = await fetch('https://api.github.com/repos/gosalapov85-oss/BetLove/actions/workflows/sync.yml/dispatches', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${ghPat}`,
-            Accept: 'application/vnd.github+json',
-            'X-GitHub-Api-Version': '2022-11-28',
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({ ref: 'main' })
-        });
-        if (wfRes.status === 204 || wfRes.ok) {
-          showToast('🚀 GitHub Actions (sync.yml) запущен!');
+        const headers = {
+          Authorization: `Bearer ${ghPat}`,
+          Accept: 'application/vnd.github+json',
+          'X-GitHub-Api-Version': '2022-11-28',
+          'Content-Type': 'application/json'
+        };
+        const listRes = await fetch('https://api.github.com/repos/gosalapsov85-oss/BetLove/actions/workflows', { headers });
+        if (!listRes.ok) {
+          const errJson = await listRes.json().catch(() => ({}));
+          showToast(`❌ GitHub ${listRes.status}: ${errJson.message || 'Not Found'}`);
         } else {
-          const errJson = await wfRes.json().catch(() => ({}));
-          showToast(`❌ GitHub ${wfRes.status}: ${errJson.message || 'Ошибка токена или sync.yml'}`);
+          const wfData = await listRes.json();
+          const targetWf = (wfData.workflows || []).find(w => /sync|settle/i.test(w.name) || /sync/i.test(w.path))
+            || (wfData.workflows || []).find(w => !/pages/i.test(w.name));
+          if (!targetWf) {
+            showToast('❌ В репозитории не найден файл воркфлоу в .github/workflows/');
+          } else {
+            const wfRes = await fetch(`https://api.github.com/repos/gosalapsov85-oss/BetLove/actions/workflows/${targetWf.id}/dispatches`, {
+              method: 'POST',
+              headers,
+              body: JSON.stringify({ ref: 'main' })
+            });
+            if (wfRes.status === 204 || wfRes.ok) {
+              showToast(`🚀 Запущен: ${targetWf.name}!`);
+            } else {
+              const errJson = await wfRes.json().catch(() => ({}));
+              showToast(`❌ Ошибка запуска (${wfRes.status}): ${errJson.message || 'Проверь ветку main'}`);
+            }
+          }
         }
       }
     }
@@ -1932,6 +1946,7 @@ async function triggerManualSync() {
   } finally {
     if (btn) btn.classList.remove('spin-active');
   }
+}
 }
 
 function trackOddsMovement(events) {
