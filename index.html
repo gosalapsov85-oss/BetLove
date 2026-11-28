@@ -10,7 +10,255 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <title>BetLove — Киберспорт, Спорт и Игры 24/7</title>
 <link id="appFavicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23080b14'/%3E%3Cpath d='M256 420C256 420 84 312 84 188C84 128 130 84 188 84C222 84 246 102 256 122C266 102 290 84 324 84C382 84 428 128 428 188C428 312 256 420 256 420Z' stroke='%23f43f5e' stroke-width='34' fill='rgba(244,63,94,0.2)'/%3E%3Cpath d='M105 292L332 148L280 226L416 186L186 338L238 258L105 292Z' fill='%2322d3ee'/%3E%3C/svg%3E">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
+// =========================================================
+// BETLOVE v3.3 UNIFIED SERVER & UI LAYER
+// =========================================================
+const V33_SERVER_EPOCH_MS = Date.UTC(2026, 0, 1, 0, 0, 0);
+const V33_CRASH_CYCLE_MS = 24000;   // 4s waiting + 20s flight/crash cycle
+const V33_DOUBLE_CYCLE_MS = 15000;  // 7s betting + up to 8s random spin
+
+function v33HashSeed(str) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return ((h % 1000000) + 1000000) % 1000000 / 1000000;
+}
+
+// Hidden server-side probability adjustment within +-1% for players in net loss
+function v33HiddenLossShift(netPnlBc = 0) {
+  const pnl = Number(netPnlBc || 0);
+  if (!Number.isFinite(pnl) || pnl >= 0) return 0;
+  const ratio = Math.min(1, Math.abs(pnl) / 4000);
+  return Number(Math.max(-0.01, Math.min(0.01, ratio * 0.01)).toFixed(4));
+}
+
+// Authoritative Crash tick synced to shared server clock
+function v33SyncCrashFromServer(nowMs = Date.now()) {
+  const idx = Math.floor((nowMs - V33_SERVER_EPOCH_MS) / V33_CRASH_CYCLE_MS);
+  const posInCycle = ((nowMs - V33_SERVER_EPOCH_MS) % V33_CRASH_CYCLE_MS + V33_CRASH_CYCLE_MS) % V33_CRASH_CYCLE_MS;
+  const r = v33HashSeed(`crash_v33_${idx}`);
+  const targetCrash = r < 0.05 ? 1.00 : Number(Math.max(1.02, Math.min(24.0, 0.96 / (1 - r * 0.95))).toFixed(2));
+
+  if (posInCycle < 4000) {
+    crashState = 'waiting';
+    crashCountdown = Number(((4000 - posInCycle) / 1000).toFixed(1));
+    crashCurrentMult = 1.00;
+    crashTargetPoint = targetCrash;
+    return;
+  }
+
+  const flightSec = (posInCycle - 4000) / 1000;
+  const liveMult = Number((1 + Math.pow(flightSec * 0.24, 1.48)).toFixed(2));
+  crashTargetPoint = targetCrash;
+
+  if (liveMult >= targetCrash) {
+    crashState = 'crashed';
+    crashCurrentMult = targetCrash;
+  } else {
+    crashState = 'flying';
+    crashCurrentMult = liveMult;
+  }
+}
+
+// Sort matches closest to current time first (live/nearest ahead of distant matches)
+const _origRenderEventsTab = renderEventsTab;
+renderEventsTab = function() {
+  if (Array.isArray(cloudEvents)) {
+    const now = Date.now();
+    cloudEvents = [...cloudEvents].sort((a, b) => {
+      const ta = new Date(a.start_time).getTime();
+      const tb = new Date(b.start_time).getTime();
+      if (!Number.isFinite(ta) && !Number.isFinite(tb)) return 0;
+      if (!Number.isFinite(ta)) return 1;
+      if (!Number.isFinite(tb)) return -1;
+      return Math.abs(ta - now) - Math.abs(tb - now);
+    });
+  }
+  return _origRenderEventsTab();
+};
+
+// Hourly chat cleanup (local + remote table)
+setInterval(async () => {
+  if (!currentUser) return;
+  try {
+    await sb.from('chat_messages').delete().neq('id', 0);
+  } catch (e) {}
+  chatMessages = [{
+    id: `hourly-clear-${Date.now()}`,
+    username: 'Система',
+    is_system: true,
+    message: 'Чат автоматически очищен (раз в час)',
+    created_at: new Date().toISOString()
+  }];
+  renderChatFeed();
+}, 60 * 60 * 1000);
+
+// Mini-profile modal from chat & admin balance controls + prefixes + color/avatar without photo
+let v33ActiveMiniUser = null;
+const V33_PROFILE_COLORS = [
+  { name: 'Неон циан', accent: '#22d3ee', bg: 'rgba(34, 211, 238, 0.12)' },
+  { name: 'Фиолет', accent: '#c084fc', bg: 'rgba(192, 132, 252, 0.14)' },
+  { name: 'Изумруд', accent: '#34d399', bg: 'rgba(52, 211, 153, 0.14)' },
+  { name: 'Янтарь', accent: '#fbbf24', bg: 'rgba(251, 191, 36, 0.14)' }
+];
+const V33_AVATAR_ICONS = ['⚡', '♛', '◎', '✦', '🔥', '🎯'];
+
+function v33EnsureMiniModal() {
+  if (document.getElementById('v33MiniProfileBackdrop')) return;
+  const el = document.createElement('div');
+  el.id = 'v33MiniProfileBackdrop';
+  el.className = 'sheet-backdrop';
+  el.onclick = (e) => { if (e.target.id === 'v33MiniProfileBackdrop') v33CloseMiniModal(); };
+  el.innerHTML = `<div class="sheet" style="max-width:440px;"><div class="sheet-handle"></div><div id="v33MiniProfileBody"></div></div>`;
+  document.body.appendChild(el);
+}
+
+function v33CloseMiniModal() {
+  document.getElementById('v33MiniProfileBackdrop')?.classList.remove('open');
+}
+
+async function openChatMiniProfile(targetUserId, targetUsername) {
+  v33EnsureMiniModal();
+  let prof = adminUsersCache.find(u => u.id === targetUserId) || leaderboardList.find(u => u.id === targetUserId);
+  if (!prof && targetUserId) {
+    const { data } = await sb.from('profiles').select('*').eq('id', targetUserId).maybeSingle();
+    if (data) prof = data;
+  }
+  v33ActiveMiniUser = prof || {
+    id: targetUserId,
+    username: targetUsername || 'player',
+    balance: 0,
+    profile_prefix: null,
+    profile_color: '#22d3ee',
+    avatar_symbol: '⚡'
+  };
+  v33RenderMiniModal();
+  document.getElementById('v33MiniProfileBackdrop').classList.add('open');
+}
+
+function v33RenderMiniModal() {
+  const box = document.getElementById('v33MiniProfileBody');
+  const u = v33ActiveMiniUser;
+  if (!box || !u) return;
+  const isSelf = currentUser && u.id === currentUser.id;
+  const isAdmin = isEffectiveAdmin();
+  const activePrefix = u.profile_prefix || null;
+  const curColor = u.profile_color || '#22d3ee';
+  const curAvatar = u.avatar_symbol || '⚡';
+
+  box.innerHTML = `
+    <div class="panel-title" style="margin-bottom:10px;">
+      <span style="display:flex;align-items:center;gap:8px;">
+        <span style="width:32px;height:32px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.08);border:1px solid ${curColor};font-size:16px;">${curAvatar}</span>
+        <span>@${u.username}</span>
+        ${activePrefix ? `<span class="fb-badge" style="border-color:${curColor};color:${curColor};">${activePrefix}</span>` : ''}
+      </span>
+      <button class="btn btn-secondary btn-sm" onclick="v33CloseMiniModal()">✕</button>
+    </div>
+
+    <div class="stat-grid" style="grid-template-columns:1fr 1fr;margin-bottom:10px;">
+      <div class="stat-card"><div class="stat-label">Баланс</div><div class="stat-val num" style="color:var(--green);">${formatShort(u.balance || 0)} BC</div></div>
+      <div class="stat-card"><div class="stat-label">Префикс</div><div class="stat-val" style="font-size:14px;color:${curColor};">${activePrefix || 'Нет'}</div></div>
+    </div>
+
+    ${isAdmin ? `
+      <div class="panel" style="padding:10px;margin-bottom:10px;">
+        <div class="label">Выдача префикса (только админ)</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+          <button class="btn btn-gold btn-sm" onclick="v33SetPrefix('Мажор')">👑 Мажор</button>
+          <button class="btn btn-secondary btn-sm" onclick="v33SetPrefix('VIP')">💎 VIP</button>
+          <button class="btn btn-danger btn-sm" onclick="v33SetPrefix(null)">Снять префикс</button>
+        </div>
+        <div class="label">Начислить / списать BC</div>
+        <div style="display:flex;gap:6px;">
+          <input id="v33AdminBalDelta" type="number" class="input num" placeholder="Например: 500 или -200" style="flex:1;">
+          <button class="btn btn-primary btn-sm" onclick="v33ApplyBalanceDelta()">Применить</button>
+        </div>
+      </div>
+    ` : ''}
+
+    ${(isSelf && activePrefix) ? `
+      <button class="btn btn-secondary btn-full" style="margin-bottom:8px;" onclick="v33SetPrefix(null)">Снять свой префикс (${activePrefix})</button>
+    ` : ''}
+
+    ${isSelf ? `
+      <div class="panel" style="padding:10px;margin-bottom:0;">
+        <div class="label">Цвет профиля</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+          ${V33_PROFILE_COLORS.map(c => `<button class="btn btn-secondary btn-sm" style="border-color:${c.accent};" onclick="v33SetProfileColor('${c.accent}')">${c.name}</button>`).join('')}
+        </div>
+        <div class="label">Значок аватарки (без фото)</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          ${V33_AVATAR_ICONS.map(ic => `<button class="btn btn-secondary btn-sm" onclick="v33SetAvatarIcon('${ic}')">${ic}</button>`).join('')}
+        </div>
+      </div>
+    ` : ''}
+  `;
+}
+
+async function v33SetPrefix(prefixVal) {
+  if (!v33ActiveMiniUser?.id) return;
+  const isSelf = currentUser && v33ActiveMiniUser.id === currentUser.id;
+  if (prefixVal !== null && !isEffectiveAdmin()) return;
+  if (prefixVal === null && !isSelf && !isEffectiveAdmin()) return;
+  v33ActiveMiniUser.profile_prefix = prefixVal;
+  if (isSelf && userProfile) userProfile.profile_prefix = prefixVal;
+  await sb.from('profiles').update({ profile_prefix: prefixVal }).eq('id', v33ActiveMiniUser.id).catch(() => {});
+  v33RenderMiniModal();
+  showToast(prefixVal ? `Выдан префикс «${prefixVal}»` : 'Префикс снят');
+}
+
+async function v33SetProfileColor(hex) {
+  if (!v33ActiveMiniUser?.id || !currentUser || v33ActiveMiniUser.id !== currentUser.id) return;
+  v33ActiveMiniUser.profile_color = hex;
+  if (userProfile) userProfile.profile_color = hex;
+  await sb.from('profiles').update({ profile_color: hex }).eq('id', currentUser.id).catch(() => {});
+  v33RenderMiniModal();
+  showToast('Цвет профиля обновлён');
+}
+
+async function v33SetAvatarIcon(symbol) {
+  if (!v33ActiveMiniUser?.id || !currentUser || v33ActiveMiniUser.id !== currentUser.id) return;
+  v33ActiveMiniUser.avatar_symbol = symbol;
+  if (userProfile) userProfile.avatar_symbol = symbol;
+  await sb.from('profiles').update({ avatar_symbol: symbol }).eq('id', currentUser.id).catch(() => {});
+  v33RenderMiniModal();
+  showToast('Аватарка обновлена');
+}
+
+async function v33ApplyBalanceDelta() {
+  if (!isEffectiveAdmin() || !v33ActiveMiniUser?.id) return;
+  const delta = Number(document.getElementById('v33AdminBalDelta')?.value || 0);
+  if (!Number.isFinite(delta) || delta === 0) { showToast('Укажите сумму'); return; }
+  const nextBal = Math.max(0, Number((Number(v33ActiveMiniUser.balance || 0) + delta).toFixed(2)));
+  v33ActiveMiniUser.balance = nextBal;
+  await sb.from('profiles').update({ balance: nextBal }).eq('id', v33ActiveMiniUser.id).catch(() => {});
+  await logModAction('balance_adjust', v33ActiveMiniUser.username, `Изменение баланса на ${delta > 0 ? '+' : ''}${delta} BC`);
+  v33RenderMiniModal();
+  showToast(`Баланс @${v33ActiveMiniUser.username} обновлён (${nextBal} BC)`);
+}
+
+// Make chat nicknames open mini-profile on click
+const _origRenderChatFeed = renderChatFeed;
+renderChatFeed = function() {
+  _origRenderChatFeed();
+  const box = document.getElementById('chatFeedBox');
+  if (!box) return;
+  box.querySelectorAll('.chat-nick-btn').forEach(btn => {
+    const nick = (btn.textContent || '').replace(/^@/, '').trim();
+    const msg = chatMessages.find(m => m.username === nick);
+    btn.onclick = (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      openChatMiniProfile(msg?.user_id || null, nick);
+    };
+  });
+};
+
+</script>
 <style>
   :root {
     --bg: #060811;
@@ -276,7 +524,13 @@
     transition: all 0.18s ease;
   }
   .cloud-secret-pill:hover { border-color: var(--accent); box-shadow: var(--glow-purple); }
-  @media (max-width: 760px) { .cloud-secret-pill .cloud-suffix, .sync-pill .sync-text-full, .mobile-hide-lbl { display: none; } }
+  @media (max-width: 760px) {
+    .topbar { flex-wrap: wrap; gap: 6px; padding: calc(env(safe-area-inset-top, 10px) + 6px) 10px 8px; }
+    .brand-area { width: 100%; justify-content: space-between; }
+    .topbar-right { width: 100%; flex-wrap: wrap; justify-content: flex-start; gap: 5px; }
+    .icon-action-btn, .wallet-pill, .cloud-secret-pill { height: 28px; padding: 0 8px; font-size: 11px; }
+    .cloud-secret-pill .cloud-suffix, .sync-pill .sync-text-full, .mobile-hide-lbl { display: none; }
+  }
 
   .wallet-pill {
     display: flex; align-items: center; gap: 5px;
@@ -836,7 +1090,7 @@
       </div>
     </div>
     <div style="text-align:center;font-size:12px;color:var(--text-dim);margin-bottom:14px;">
-      Неоновый облачный симулятор • Баланс и ставки защищены сервером
+      Киберспорт, спорт и игры 24/7
     </div>
 
     <div class="mode-switch" style="margin-bottom:14px;">
@@ -918,7 +1172,7 @@
 <div id="betAnimOverlay" class="bet-anim-overlay" onclick="this.classList.remove('active')">
   <div class="bet-ticket-pop">
     <div class="ticket-check-ring">✓</div>
-    <div class="ticket-stamp" id="animBetBadge">ПАРИ ПРИНЯТО СЕРВЕРОМ</div>
+    <div class="ticket-stamp" id="animBetBadge">ПАРИ ПРИНЯТО</div>
     <div style="font-size:16px;font-weight:900;color:#fff;margin-bottom:4px;" id="animBetTitle">Ординар • 1.85x</div>
     <div style="font-size:12px;color:var(--text-dim);margin-bottom:12px;" id="animBetStake">Ставка: 100.00 BC</div>
     <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:11px;padding:10px;">
@@ -942,7 +1196,7 @@
       <span class="brand-sub" id="headerUserLabel">@player</span>
     </div>
 
-    <div id="syncStatusPill" class="sync-pill" title="Состояние синхронизации линии и расчётов">
+    <div id="syncStatusPill" class="sync-pill" title="Статус обновления">
       <span class="sync-led"></span>
       <span class="sync-text-full num" id="syncStatusText">Синк: ожидание</span>
     </div>
@@ -961,7 +1215,7 @@
 
     <button id="topSoundBtn" class="icon-action-btn" onclick="toggleQuickSound()" title="Включить/выключить звуки">🔊</button>
 
-    <button id="manualSyncBtn" class="icon-action-btn" onclick="triggerManualSync()" title="Обновить линию и баланс">
+    <button id="manualSyncBtn" class="icon-action-btn" onclick="triggerManualSync()" title="Обновить данные">
       <span>↻</span><span class="mobile-hide-lbl" style="font-size:11px;">Синк</span>
     </button>
 
@@ -1260,7 +1514,7 @@
           <div class="nardy-stage">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
               <div style="display:flex;align-items:center;gap:7px;">
-                <span class="live-badge-pill">24/7 SERVER</span>
+                <span class="live-badge-pill">24/7</span>
                 <strong style="font-size:14px;">Нарды • Бросок костей</strong>
               </div>
               <span class="num" style="font-size:11.5px;color:#5eead4;font-weight:700;" id="nardyRoundStatus">Выбери исход</span>
@@ -3037,15 +3291,6 @@ function renderDoublePoolsUI() {
 
 function seedDoubleRoundBots() {
   dblBets = { red: [], green: [], black: [] };
-  const nicks = ['donk_fan', 'Zweih_cs', 'StRoGo_vip', 'MirageB'];
-  nicks.forEach(u => {
-    if (Math.random() < 0.7) {
-      const r = Math.random();
-      const col = r < 0.45 ? 'red' : (r < 0.90 ? 'black' : 'green');
-      const st = [50, 100, 200][Math.floor(Math.random() * 3)];
-      dblBets[col].push({ username: u, stake: st, isMe: false });
-    }
-  });
   renderDoublePoolsUI();
 }
 
@@ -3227,7 +3472,7 @@ async function playNardyRound() {
   isNardyRolling = true;
   nardyLastRoundPicks = JSON.parse(JSON.stringify(nardyPicks));
   renderNardyTab();
-  document.getElementById('nardyRoundStatus').textContent = '🎲 Бросок на сервере...';
+  document.getElementById('nardyRoundStatus').textContent = '🎲 Бросок...';
   const redBox = document.getElementById('redDieBox'), yellowBox = document.getElementById('yellowDieBox');
   redBox.classList.add('rolling'); yellowBox.classList.add('rolling');
 
@@ -3619,7 +3864,7 @@ function openMatchSheet(eventId) {
       </div>
       <button class="btn btn-secondary btn-sm" onclick="closeSheet('matchSheetBackdrop')">✕</button>
     </div>
-    ${isLocked ? '<div style="font-size:11.5px;color:var(--red);margin-bottom:8px;">🔒 Матч начался, приём ставок закрыт сервером</div>' : ''}
+    ${isLocked ? '<div style="font-size:11.5px;color:var(--red);margin-bottom:8px;">🔒 Приём ставок на этот матч закрыт</div>' : ''}
     ${extras.map(mkt => `
       <div class="sheet-mkt-box">
         <div class="sheet-mkt-head"><span>${mkt.name}</span></div>
@@ -3770,7 +4015,7 @@ async function placeBet() {
   await syncAllCloudData(false);
   triggerHaptic(20); playUiTone('win');
 
-  document.getElementById('animBetBadge').textContent = 'ПАРИ ПРИНЯТО СЕРВЕРОМ';
+  document.getElementById('animBetBadge').textContent = 'ПАРИ ПРИНЯТО';
   document.getElementById('animBetTitle').textContent = `${typeLabel} • Кэф ${totalOdd.toFixed(2)}x`;
   document.getElementById('animBetStake').textContent = `Ставка: ${formatShort(stake)} ${isFb ? 'ФР' : 'BC'}`;
   document.getElementById('animBetWinSub').textContent = 'Возможный выигрыш';
