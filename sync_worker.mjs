@@ -134,9 +134,6 @@ function buildExtraMarkets(outcomes) {
   ];
 }
 
-/* =========================================================
-   РАСЧЁТ СТАВОК ПО МАТЧУ
-   ========================================================= */
 async function markEventFinished(eventId, winnerIndex, scoreText = '') {
   const payload = {
     status: 'finished',
@@ -256,21 +253,21 @@ async function settleEventUniversal(ev, winnerIndex, scoreText = '') {
       return;
     }
   } catch (e) {
-    console.warn(`⚠️ RPC admin_settle_event для ${ev.id} вернул ошибку, дочитываем напрямую:`, e.message);
+    console.warn(`⚠️ RPC для ${ev.id} вернул ошибку, дочитываем напрямую:`, e.message);
   }
 
   await settleEventInDb(ev.id, winnerIndex, scoreText);
 }
 
-/* =========================================================
-   1. СИНХРОНИЗАЦИЯ НОВЫХ МАТЧЕЙ POLYMARKET (КИБЕРСПОРТ)
-   ========================================================= */
 async function fetchPolymarketEvents() {
   const out = [];
   try {
     const url = 'https://gamma-api.polymarket.com/events?active=true&closed=false&limit=120&order=startDate&ascending=true';
     const res = await fetch(url);
-    if (!res.ok) return out;
+    if (!res.ok) {
+      console.warn(`⚠️ Polymarket events HTTP ${res.status}`);
+      return out;
+    }
     const events = await res.json();
 
     for (const ev of events) {
@@ -322,12 +319,12 @@ async function fetchPolymarketEvents() {
   return out;
 }
 
-/* =========================================================
-   2. СИНХРОНИЗАЦИЯ НОВЫХ МАТЧЕЙ SHARPAPI (СПОРТ)
-   ========================================================= */
 async function fetchSharpApiEvents() {
   const out = [];
-  if (!SHARP_API_KEY) return out;
+  if (!SHARP_API_KEY) {
+    console.log('ℹ️ SHARPAPI_KEY не задан, пропуск спорта');
+    return out;
+  }
 
   const sportMap = [
     { key: 'soccer', cat: 'Футбол', fmt: 'Матч' },
@@ -341,7 +338,10 @@ async function fetchSharpApiEvents() {
     try {
       const url = `https://api.the-odds-api.com/v4/sports/${sp.key}/odds/?apiKey=${SHARP_API_KEY}&regions=eu&markets=h2h&oddsFormat=decimal`;
       const res = await fetch(url);
-      if (!res.ok) continue;
+      if (!res.ok) {
+        console.warn(`⚠️ SharpAPI odds ${sp.key} HTTP ${res.status}`);
+        continue;
+      }
       const list = await res.json();
       if (!Array.isArray(list)) continue;
 
@@ -382,14 +382,14 @@ async function fetchSharpApiEvents() {
   return out;
 }
 
-/* =========================================================
-   3. АВТОМАТИЧЕСКОЕ ЗАКРЫТИЕ И РАСЧЁТ ЗАВЕРШЁННЫХ МАТЧЕЙ
-   ========================================================= */
 async function settlePolymarketEvent(ev) {
   const rawMarketId = String(ev.id).replace(/^pm_/, '');
   try {
     const res = await fetch(`https://gamma-api.polymarket.com/markets/${rawMarketId}`);
-    if (!res.ok) return false;
+    if (!res.ok) {
+      console.log(`ℹ️ Polymarket ${ev.id}: HTTP ${res.status}`);
+      return false;
+    }
     const mkt = await res.json();
 
     let prices = [];
@@ -400,6 +400,8 @@ async function settlePolymarketEvent(ev) {
     if (!Array.isArray(prices) || prices.length < 2) return false;
     const p0 = Number(prices[0]);
     const p1 = Number(prices[1]);
+
+    console.log(`📊 Polymarket ${ev.title}: closed=${mkt.closed}, prices=[${p0}, ${p1}]`);
 
     if (mkt.closed === true || p0 >= 0.97 || p1 >= 0.97) {
       let winnerIdx = -1;
@@ -420,22 +422,34 @@ async function settleSharpApiEvents(pendingExtEvents) {
   if (!SHARP_API_KEY || pendingExtEvents.length === 0) return;
   const sportKeys = ['soccer', 'icehockey', 'basketball', 'tennis', 'mma'];
   const scoresMap = new Map();
+  let completedTotal = 0;
 
   for (const key of sportKeys) {
     try {
       const res = await fetch(`https://api.the-odds-api.com/v4/sports/${key}/scores/?daysFrom=3&apiKey=${SHARP_API_KEY}`);
-      if (!res.ok) continue;
+      if (!res.ok) {
+        console.warn(`⚠️ SharpAPI scores ${key} HTTP ${res.status}`);
+        continue;
+      }
       const list = await res.json();
       if (!Array.isArray(list)) continue;
       for (const item of list) {
-        if (item.completed) scoresMap.set(`ext_${item.id}`, item);
+        if (item.completed) {
+          scoresMap.set(`ext_${item.id}`, item);
+          completedTotal++;
+        }
       }
     } catch (e) {}
   }
 
+  console.log(`📊 SharpAPI завершённых матчей в ленте: ${completedTotal}`);
+
   for (const ev of pendingExtEvents) {
     const completedItem = scoresMap.get(ev.id);
-    if (!completedItem || !Array.isArray(completedItem.scores) || completedItem.scores.length < 2) continue;
+    if (!completedItem || !Array.isArray(completedItem.scores) || completedItem.scores.length < 2) {
+      console.log(`⏳ SharpAPI пока не отдал итог для ${ev.title} (${ev.id})`);
+      continue;
+    }
 
     const homeScoreObj = completedItem.scores.find(s => s.name === completedItem.home_team) || completedItem.scores[0];
     const awayScoreObj = completedItem.scores.find(s => s.name === completedItem.away_team) || completedItem.scores[1];
@@ -474,8 +488,8 @@ async function processPendingEvents() {
     const settled = await settlePolymarketEvent(ev);
     if (!settled) {
       const elapsedHrs = (now - new Date(ev.start_time).getTime()) / 3600000;
-      if (elapsedHrs >= 14) {
-        console.log(`⏱ Таймаут 14ч для ${ev.title} -> возврат`);
+      if (elapsedHrs >= 6) {
+        console.log(`⏱ Таймаут 6ч для ${ev.title} -> возврат`);
         await settleEventUniversal(ev, -1, '');
       }
     }
@@ -484,17 +498,31 @@ async function processPendingEvents() {
   await settleSharpApiEvents(extStarted);
 
   for (const ev of startedEvents.filter(e => !String(e.id).startsWith('pm_'))) {
+    const checkNow = await sbSelect('events', `id=eq.${encodeURIComponent(ev.id)}&select=status`);
+    if (checkNow?.[0]?.status === 'finished') continue;
     const elapsedHrs = (now - new Date(ev.start_time).getTime()) / 3600000;
-    if (elapsedHrs >= 14) {
-      console.log(`⏱ Таймаут 14ч для ${ev.title} -> возврат`);
+    if (elapsedHrs >= 6) {
+      console.log(`⏱ Таймаут 6ч для ${ev.title} -> возврат`);
       await settleEventUniversal(ev, -1, '');
     }
   }
 }
 
-/* =========================================================
-   ГЛАВНЫЙ ЗАПУСК ВОРКЕРА
-   ========================================================= */
+async function cleanupOldEvents() {
+  const cutoffIso = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/events?status=eq.finished&start_time=lt.${encodeURIComponent(cutoffIso)}`, {
+      method: 'DELETE',
+      headers: sbHeaders
+    });
+    if (res.ok) {
+      console.log('🧹 Старые завершённые матчи (старше 24ч) очищены из events');
+    }
+  } catch (e) {
+    console.error('Ошибка очистки старых матчей:', e.message);
+  }
+}
+
 async function main() {
   console.log('🚀 Запуск sync_worker.mjs (Zero-Dependency Mode)...');
 
@@ -519,6 +547,7 @@ async function main() {
     }
   }
 
+  await cleanupOldEvents();
   console.log('🏁 Синхронизация завершена.');
 }
 
