@@ -276,13 +276,7 @@
     transition: all 0.18s ease;
   }
   .cloud-secret-pill:hover { border-color: var(--accent); box-shadow: var(--glow-purple); }
-  @media (max-width: 760px) {
-    .topbar { flex-wrap: wrap; gap: 6px; padding: calc(env(safe-area-inset-top, 10px) + 6px) 10px 8px; }
-    .brand-area { width: 100%; justify-content: space-between; }
-    .topbar-right { width: 100%; flex-wrap: wrap; justify-content: flex-start; gap: 5px; }
-    .icon-action-btn, .wallet-pill, .cloud-secret-pill { height: 28px; padding: 0 8px; font-size: 11px; }
-    .cloud-secret-pill .cloud-suffix, .sync-pill .sync-text-full, .mobile-hide-lbl { display: none; }
-  }
+  @media (max-width: 760px) { .cloud-secret-pill .cloud-suffix, .sync-pill .sync-text-full, .mobile-hide-lbl { display: none; } }
 
   .wallet-pill {
     display: flex; align-items: center; gap: 5px;
@@ -842,7 +836,7 @@
       </div>
     </div>
     <div style="text-align:center;font-size:12px;color:var(--text-dim);margin-bottom:14px;">
-      Киберспорт, спорт и игры 24/7
+      Неоновый облачный симулятор • Баланс и ставки защищены сервером
     </div>
 
     <div class="mode-switch" style="margin-bottom:14px;">
@@ -924,7 +918,7 @@
 <div id="betAnimOverlay" class="bet-anim-overlay" onclick="this.classList.remove('active')">
   <div class="bet-ticket-pop">
     <div class="ticket-check-ring">✓</div>
-    <div class="ticket-stamp" id="animBetBadge">ПАРИ ПРИНЯТО</div>
+    <div class="ticket-stamp" id="animBetBadge">ПАРИ ПРИНЯТО СЕРВЕРОМ</div>
     <div style="font-size:16px;font-weight:900;color:#fff;margin-bottom:4px;" id="animBetTitle">Ординар • 1.85x</div>
     <div style="font-size:12px;color:var(--text-dim);margin-bottom:12px;" id="animBetStake">Ставка: 100.00 BC</div>
     <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:11px;padding:10px;">
@@ -948,7 +942,7 @@
       <span class="brand-sub" id="headerUserLabel">@player</span>
     </div>
 
-    <div id="syncStatusPill" class="sync-pill" title="Статус обновления">
+    <div id="syncStatusPill" class="sync-pill" title="Состояние синхронизации линии и расчётов">
       <span class="sync-led"></span>
       <span class="sync-text-full num" id="syncStatusText">Синк: ожидание</span>
     </div>
@@ -967,7 +961,7 @@
 
     <button id="topSoundBtn" class="icon-action-btn" onclick="toggleQuickSound()" title="Включить/выключить звуки">🔊</button>
 
-    <button id="manualSyncBtn" class="icon-action-btn" onclick="triggerManualSync()" title="Обновить данные">
+    <button id="manualSyncBtn" class="icon-action-btn" onclick="triggerManualSync()" title="Обновить линию и баланс">
       <span>↻</span><span class="mobile-hide-lbl" style="font-size:11px;">Синк</span>
     </button>
 
@@ -1266,7 +1260,7 @@
           <div class="nardy-stage">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
               <div style="display:flex;align-items:center;gap:7px;">
-                <span class="live-badge-pill">24/7</span>
+                <span class="live-badge-pill">24/7 SERVER</span>
                 <strong style="font-size:14px;">Нарды • Бросок костей</strong>
               </div>
               <span class="num" style="font-size:11.5px;color:#5eead4;font-weight:700;" id="nardyRoundStatus">Выбери исход</span>
@@ -2481,6 +2475,8 @@ async function onUserAuthenticated() {
   if (document.getElementById('adminSourceViewFilter')) document.getElementById('adminSourceViewFilter').value = adminSourceView;
   startWheelIdleLoop();
   subscribeRealtimeChat();
+  await syncServerLiveRounds();
+  subscribeServerLiveRoundsRealtime();
   startCrashEngine();
   initMinesBoard();
   startDoubleEngine();
@@ -2613,13 +2609,34 @@ function setGame247(game) {
 }
 
 // =========================================================
-// 1. NEON CRASH С ПИНГОМ 0.10–0.25 СЕК И ФИКСАЦИЕЙ КЭФА
+// 1. NEON CRASH — СЕРВЕРНАЯ СИНХРОНИЗАЦИЯ (live_rounds)
 // =========================================================
-function generateCrashPointWithMargin() {
-  const r = Math.random();
-  if (r < 0.055) return 1.00;
-  const raw = 0.945 / (1 - r);
-  return Math.min(100, Math.max(1.01, Number(raw.toFixed(2))));
+let srvClockOffsetMs = 0;
+let srvCrashRound = null;
+let srvCrashHistory = [];
+let myCrashBet = null; // { roundId, stake, cashedOut, pendingCashout, lockedMult }
+let settledCrashIds = new Set();
+
+function getServerNowMs() {
+  return Date.now() + srvClockOffsetMs;
+}
+
+async function calibrateServerClock() {
+  try {
+    const t0 = Date.now();
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/live_rounds?select=id&limit=1`, {
+      method: 'HEAD',
+      headers: { apikey: SUPABASE_KEY }
+    });
+    const t1 = Date.now();
+    const srvDate = res.headers.get('date');
+    if (srvDate) {
+      const srvMs = new Date(srvDate).getTime();
+      if (Number.isFinite(srvMs)) {
+        srvClockOffsetMs = Math.round((srvMs + (t1 - t0) / 2) - t1);
+      }
+    }
+  } catch (e) {}
 }
 
 function drawCrashCanvas() {
@@ -2636,7 +2653,7 @@ function drawCrashCanvas() {
 
   if (crashState === 'waiting') return;
 
-  const progress = Math.min(1, Math.log(crashCurrentMult) / Math.log(12));
+  const progress = Math.min(1, Math.log(Math.max(1, crashCurrentMult)) / Math.log(12));
   const endX = 30 + progress * (w - 75);
   const endY = (h - 24) - Math.pow(progress, 1.25) * (h - 58);
 
@@ -2664,15 +2681,23 @@ function renderCrashUI() {
 
   histEl.innerHTML = crashHistory.map(v => {
     const cls = v <= 1.2 ? 'low' : (v >= 3.0 ? 'high' : 'mid');
-    return `<span class="crash-pill ${cls}">${v.toFixed(2)}x</span>`;
+    return `<span class="crash-pill ${cls}">${Number(v).toFixed(2)}x</span>`;
   }).join('');
 
   multEl.classList.remove('crashed', 'cashed');
 
+  if (!srvCrashRound) {
+    badgeEl.textContent = 'Синхронизация...';
+    multEl.textContent = '1.00x';
+    subEl.textContent = 'Подключение к серверному раунду...';
+    btn.disabled = true;
+    return;
+  }
+
   if (crashState === 'waiting') {
     badgeEl.textContent = `Старт через ${crashCountdown.toFixed(1)}с`;
     multEl.textContent = `${crashCountdown.toFixed(1)}с`;
-    subEl.textContent = crashBetPlaced ? `✅ Ваша ставка ${formatShort(crashBetStake)} BC в раунде!` : '15 секунд на сбор ставок';
+    subEl.textContent = crashBetPlaced ? `✅ Ваша ставка ${formatShort(crashBetStake)} BC в раунде!` : 'Приём ставок (единый раунд для всех)';
     btn.disabled = crashBetPlaced;
     btn.className = 'btn btn-gold btn-full';
     btn.textContent = crashBetPlaced ? `⏳ Ставка ${formatShort(crashBetStake)} BC принята` : '🚀 Поставить в раунд';
@@ -2701,7 +2726,7 @@ function renderCrashUI() {
     badgeEl.textContent = 'КРАШ';
     multEl.classList.add('crashed');
     multEl.textContent = `💥 ${crashCurrentMult.toFixed(2)}x`;
-    subEl.textContent = crashCurrentMult <= 1.00 ? 'Мгновенный взрыв на старте 1.00x!' : 'Ракета взорвалась! Новый запуск...';
+    subEl.textContent = crashCurrentMult <= 1.00 ? 'Мгновенный взрыв на старте 1.00x!' : 'Ракета взорвалась! Новый раунд через 2.5с...';
     btn.disabled = true;
     btn.className = 'btn btn-danger btn-full';
     btn.textContent = '💥 Взрыв! Подготовка раунда...';
@@ -2710,74 +2735,61 @@ function renderCrashUI() {
   drawCrashCanvas();
 }
 
-let crashResetTimeout = null;
-function scheduleCrashRoundReset() {
-  clearTimeout(crashResetTimeout);
-  crashResetTimeout = setTimeout(() => {
-    crashState = 'waiting';
-    crashCountdown = 15.0;
-    crashBetPlaced = false;
-    crashCashedOut = false;
-    crashPendingCashout = false;
-  }, 2600);
-}
-
 function startCrashEngine() {
   if (crashLoopTimer) return;
-  let lastTick = performance.now();
-  let crashSettling = false;
 
-  function crashFrame(now) {
+  function crashFrame() {
     crashLoopTimer = requestAnimationFrame(crashFrame);
-    const dt = Math.min(0.25, (now - lastTick) / 1000);
-    lastTick = now;
+    const r = srvCrashRound;
 
-    if (crashState === 'waiting') {
-      crashCountdown = Math.max(0, crashCountdown - dt);
-      if (crashCountdown <= 0) {
-        crashTargetPoint = generateCrashPointWithMargin();
+    if (r) {
+      if (srvCrashHistory.length > 0) {
+        crashHistory = srvCrashHistory.map(x => Number(x.outcome_value?.crashAt || 1.00));
+      }
+
+      const hasBet = myCrashBet && myCrashBet.roundId === r.id;
+      crashBetPlaced = Boolean(hasBet);
+      crashBetStake = hasBet ? myCrashBet.stake : 0;
+      crashCashedOut = hasBet ? myCrashBet.cashedOut : false;
+      crashPendingCashout = hasBet ? myCrashBet.pendingCashout : false;
+      crashLockedMult = hasBet ? myCrashBet.lockedMult : 0;
+
+      const startedMs = new Date(r.started_at).getTime();
+      const elapsedSec = Math.max(0, (getServerNowMs() - startedMs) / 1000);
+
+      if (r.phase === 'betting') {
+        crashState = 'waiting';
+        crashCountdown = Math.max(0, Number((6.0 - elapsedSec).toFixed(1)));
         crashCurrentMult = 1.00;
-        crashPendingCashout = false;
-        crashLockedMult = 0;
-        crashSettling = false;
-        if (crashTargetPoint <= 1.00) {
-          crashState = 'crashed';
-          crashHistory.unshift(1.00);
-          if (crashHistory.length > 14) crashHistory.pop();
-          if (crashBetPlaced && !crashCashedOut && !crashSettling) {
-            crashSettling = true;
-            playUiTone('boom');
-            sb.rpc('play_arcade_247', { p_game: 'Neon Crash', p_stake: crashBetStake, p_payout: 0, p_label: 'Краш на 1.00x' })
-              .then(() => syncAllCloudData(false));
-          }
-          scheduleCrashRoundReset();
-        } else {
-          crashState = 'flying';
+      } else if (r.phase === 'flying') {
+        crashState = 'flying';
+        // Та же формула exp(0.18 * t), что и в серверной функции step_247_rounds()
+        crashCurrentMult = Math.min(25.00, Math.max(1.00, Number(Math.exp(0.18 * elapsedSec).toFixed(2))));
+
+        const autoTarget = Number(document.getElementById('crashAutoInput')?.value || 0);
+        if (hasBet && !myCrashBet.cashedOut && !myCrashBet.pendingCashout && autoTarget >= 1.1 && crashCurrentMult >= autoTarget) {
+          triggerCrashCashoutWithPing(autoTarget);
         }
-      }
-    } else if (crashState === 'flying') {
-      const growth = 0.075 + (crashCurrentMult - 1) * 0.048;
-      crashCurrentMult = Number((crashCurrentMult + growth * dt).toFixed(2));
-
-      const autoTarget = Number(document.getElementById('crashAutoInput')?.value || 0);
-      if (crashBetPlaced && !crashCashedOut && !crashPendingCashout && autoTarget >= 1.1 && crashCurrentMult >= autoTarget) {
-        triggerCrashCashoutWithPing(autoTarget);
-      }
-
-      if (crashCurrentMult >= crashTargetPoint) {
-        crashCurrentMult = crashTargetPoint;
+      } else if (r.phase === 'finished') {
         crashState = 'crashed';
+        const finalCrash = Number(r.outcome_value?.crashAt || 1.00);
+        crashCurrentMult = finalCrash;
+        crashTargetPoint = finalCrash;
         crashPendingCashout = false;
-        crashHistory.unshift(crashTargetPoint);
-        if (crashHistory.length > 14) crashHistory.pop();
-        if (crashBetPlaced && !crashCashedOut && !crashSettling) {
-          crashSettling = true;
-          playUiTone('boom');
-          showToast(`💥 Взрыв на ${crashTargetPoint.toFixed(2)}x — не успел вывести`);
-          sb.rpc('play_arcade_247', { p_game: 'Neon Crash', p_stake: crashBetStake, p_payout: 0, p_label: `Краш на ${crashTargetPoint.toFixed(2)}x` })
-            .then(() => syncAllCloudData(false));
+
+        if (!settledCrashIds.has(r.id)) {
+          settledCrashIds.add(r.id);
+          if (hasBet && !myCrashBet.cashedOut) {
+            playUiTone('boom');
+            showToast(`💥 Взрыв на ${finalCrash.toFixed(2)}x — не успел вывести`);
+            sb.rpc('play_arcade_247', {
+              p_game: 'Neon Crash',
+              p_stake: myCrashBet.stake,
+              p_payout: 0,
+              p_label: `Краш ${r.id} на ${finalCrash.toFixed(2)}x`
+            }).then(() => syncAllCloudData(false));
+          }
         }
-        scheduleCrashRoundReset();
       }
     }
 
@@ -2789,40 +2801,58 @@ function startCrashEngine() {
   crashLoopTimer = requestAnimationFrame(crashFrame);
 }
 
-// Фиксация кэфа в момент нажатия + задержка 0.10–0.25 сек
 function triggerCrashCashoutWithPing(forcedMult = null) {
-  if (!crashBetPlaced || crashCashedOut || crashPendingCashout || crashState !== 'flying') return;
+  const r = srvCrashRound;
+  if (!r || r.phase !== 'flying' || !myCrashBet || myCrashBet.roundId !== r.id || myCrashBet.cashedOut || myCrashBet.pendingCashout) return;
+  myCrashBet.pendingCashout = true;
+  myCrashBet.lockedMult = forcedMult || crashCurrentMult;
   crashPendingCashout = true;
-  crashLockedMult = forcedMult || crashCurrentMult;
+  crashLockedMult = myCrashBet.lockedMult;
   playUiTone('click');
   renderCrashUI();
 
   const pingMs = Math.floor(100 + Math.random() * 151); // 100..250 мс
   setTimeout(async () => {
-    if (crashState !== 'flying' || !crashPendingCashout || crashCashedOut) return;
+    if (!srvCrashRound || srvCrashRound.id !== myCrashBet.roundId || srvCrashRound.phase !== 'flying' || myCrashBet.cashedOut) return;
+    myCrashBet.pendingCashout = false;
+    myCrashBet.cashedOut = true;
     crashPendingCashout = false;
     crashCashedOut = true;
-    const payout = Number((crashBetStake * crashLockedMult).toFixed(2));
+    const payout = Number((myCrashBet.stake * myCrashBet.lockedMult).toFixed(2));
     playUiTone('win');
     triggerHaptic(22);
-    showToast(`🚀 Выведено ${crashLockedMult.toFixed(2)}x (+${payout} BC • пинг ${pingMs}мс)`);
+    showToast(`🚀 Выведено ${myCrashBet.lockedMult.toFixed(2)}x (+${payout} BC • пинг ${pingMs}мс)`);
     renderCrashUI();
-    await sb.rpc('play_arcade_247', { p_game: 'Neon Crash', p_stake: crashBetStake, p_payout: payout, p_label: `Забор на ${crashLockedMult.toFixed(2)}x` });
+    await sb.rpc('play_arcade_247', {
+      p_game: 'Neon Crash',
+      p_stake: myCrashBet.stake,
+      p_payout: payout,
+      p_label: `Забор ${r.id} на ${myCrashBet.lockedMult.toFixed(2)}x`
+    });
     await syncAllCloudData(false);
   }, pingMs);
 }
 
 function onCrashActionClick() {
-  if (crashState === 'waiting' && !crashBetPlaced) {
+  const r = srvCrashRound;
+  if (!r) { showToast('⏳ Ожидание серверного раунда...'); return; }
+  if (r.phase === 'betting' && (!myCrashBet || myCrashBet.roundId !== r.id)) {
     const stake = Number(document.getElementById('crashStakeInput')?.value || 0);
     if (stake < 1 || stake > Number(userProfile?.balance || 0)) { showToast('⚠️ Проверь сумму ставки'); return; }
-    crashBetStake = stake;
+    myCrashBet = {
+      roundId: r.id,
+      stake,
+      cashedOut: false,
+      pendingCashout: false,
+      lockedMult: 0
+    };
     crashBetPlaced = true;
+    crashBetStake = stake;
     crashCashedOut = false;
     crashPendingCashout = false;
     playUiTone('click');
     renderCrashUI();
-  } else if (crashState === 'flying' && crashBetPlaced && !crashCashedOut && !crashPendingCashout) {
+  } else if (r.phase === 'flying' && myCrashBet && myCrashBet.roundId === r.id && !myCrashBet.cashedOut && !myCrashBet.pendingCashout) {
     triggerCrashCashoutWithPing();
   }
 }
@@ -2961,8 +2991,216 @@ async function clickMineCell(idx) {
 }
 
 // =========================================================
-// 3. ДАБЛ — НЕОНОВОЕ КОЛЬЦО НА 15 СЕКТОРОВ + ХОЛОСТОЙ ХОД + ТАЙМЕР
+// 3. ДАБЛ — СЕРВЕРНАЯ СИНХРОНИЗАЦИЯ (live_rounds) + REALTIME + PROVABLY FAIR
 // =========================================================
+let srvDoubleRound = null;
+let srvDoubleHistory = [];
+let myDoubleBets = []; // { roundId, color, stake, username, isMe: true }
+let settledDoubleIds = new Set();
+let dblSpinStartAngle = 0;
+let dblSpinStartRecordedForId = null;
+let liveRoundsRealtimeChannel = null;
+
+const DBL_BOT_NAMES = [
+  'donk_fan', 'Zweih_cs', 'StRoGo_vip', 'MirageB', 'm0NESY_peek',
+  'Spirit_eco', 's1mple_awp', 'sh1ro_clutch', 'FaZe_up', 'AncientJump'
+];
+
+function hashDet32(str, seed = 2166136261) {
+  let h = seed >>> 0;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x85ebca6b) >>> 0;
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35) >>> 0;
+  h ^= h >>> 16;
+  return (h >>> 0) / 0x100000000;
+}
+
+function getBotsForServerRound(roundId) {
+  if (!roundId) return [];
+  const bots = [];
+  DBL_BOT_NAMES.forEach((nick, i) => {
+    if (hashDet32(`join_${roundId}_${i}`) < 0.58) {
+      const delayMs = Math.floor(hashDet32(`delay_${roundId}_${i}`) * 6800);
+      const rCol = hashDet32(`col_${roundId}_${i}`);
+      const color = rCol < 0.46 ? 'red' : (rCol < 0.92 ? 'black' : 'green');
+      const stakes = [50, 100, 150, 250, 500];
+      const stake = stakes[Math.floor(hashDet32(`stk_${roundId}_${i}`) * stakes.length)];
+      bots.push({ username: nick, color, stake, delayMs, isMe: false });
+    }
+  });
+  return bots;
+}
+
+function handleServerRoundUpdate(row) {
+  if (!row || !row.mode) return;
+  if (row.mode === 'double') {
+    if (!srvDoubleRound || Number(row.nonce) >= Number(srvDoubleRound.nonce)) {
+      srvDoubleRound = row;
+    }
+    if (row.phase === 'finished' && row.outcome_value) {
+      const idx = srvDoubleHistory.findIndex(x => x.id === row.id);
+      if (idx === -1) {
+        srvDoubleHistory.unshift(row);
+        srvDoubleHistory.sort((a, b) => Number(b.nonce) - Number(a.nonce));
+        if (srvDoubleHistory.length > 20) srvDoubleHistory.length = 20;
+      } else {
+        srvDoubleHistory[idx] = row;
+      }
+    }
+  } else if (row.mode === 'crash') {
+    if (!srvCrashRound || Number(row.nonce) >= Number(srvCrashRound.nonce)) {
+      srvCrashRound = row;
+    }
+    if (row.phase === 'finished' && row.outcome_value) {
+      const idx = srvCrashHistory.findIndex(x => x.id === row.id);
+      if (idx === -1) {
+        srvCrashHistory.unshift(row);
+        srvCrashHistory.sort((a, b) => Number(b.nonce) - Number(a.nonce));
+        if (srvCrashHistory.length > 15) srvCrashHistory.length = 15;
+      } else {
+        srvCrashHistory[idx] = row;
+      }
+    }
+  }
+}
+
+async function syncServerLiveRounds() {
+  if (!sb) return;
+  try { await sb.rpc('step_247_rounds'); } catch (e) {}
+  await calibrateServerClock();
+  const [dblRes, crashRes] = await Promise.all([
+    sb.from('live_rounds').select('*').eq('mode', 'double').order('nonce', { ascending: false }).limit(20),
+    sb.from('live_rounds').select('*').eq('mode', 'crash').order('nonce', { ascending: false }).limit(15)
+  ]);
+
+  if (Array.isArray(dblRes.data) && dblRes.data.length > 0) {
+    srvDoubleRound = dblRes.data[0];
+    srvDoubleHistory = dblRes.data.filter(r => r.phase === 'finished' && r.outcome_value);
+  }
+  if (Array.isArray(crashRes.data) && crashRes.data.length > 0) {
+    srvCrashRound = crashRes.data[0];
+    srvCrashHistory = crashRes.data.filter(r => r.phase === 'finished' && r.outcome_value);
+  }
+}
+
+function subscribeServerLiveRoundsRealtime() {
+  if (!sb || liveRoundsRealtimeChannel) return;
+  liveRoundsRealtimeChannel = sb
+    .channel('betlove-live-rounds-realtime')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'live_rounds' }, payload => {
+      if (payload.new) handleServerRoundUpdate(payload.new);
+    })
+    .subscribe((status) => {
+      if (status === 'SUBSCRIBED') syncServerLiveRounds();
+    });
+}
+
+async function sha256HexBrowser(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(text)));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function ensureProvablyFairModal() {
+  if (document.getElementById('pfVerifyBackdrop')) return;
+  const el = document.createElement('div');
+  el.id = 'pfVerifyBackdrop';
+  el.className = 'sheet-backdrop';
+  el.onclick = (e) => { if (e.target.id === 'pfVerifyBackdrop') el.classList.remove('open'); };
+  el.innerHTML = `
+    <div class="sheet" style="max-width:460px;">
+      <div class="sheet-handle"></div>
+      <div class="panel-title" style="margin-bottom:8px;">
+        <span>🔐 Provably Fair • Проверка раунда</span>
+        <button class="btn btn-secondary btn-sm" onclick="document.getElementById('pfVerifyBackdrop').classList.remove('open')">✕</button>
+      </div>
+      <div class="panel-sub">Хеш публикуется сервером до начала спина/полёта, а открытый server_seed раскрывается после завершения раунда.</div>
+      <div id="pfVerifyContent" style="display:flex;flex-direction:column;gap:8px;font-size:12px;"></div>
+    </div>
+  `;
+  document.body.appendChild(el);
+}
+
+async function openProvablyFairAudit(mode = 'double') {
+  ensureProvablyFairModal();
+  const box = document.getElementById('pfVerifyContent');
+  if (!box) return;
+
+  const r = mode === 'crash'
+    ? (srvCrashRound?.phase === 'finished' ? srvCrashRound : srvCrashHistory[0] || srvCrashRound)
+    : (srvDoubleRound?.phase === 'finished' ? srvDoubleRound : srvDoubleHistory[0] || srvDoubleRound);
+
+  if (!r) {
+    box.innerHTML = `<div class="empty-box"><div class="empty-desc">Ожидание данных раунда с сервера...</div></div>`;
+    document.getElementById('pfVerifyBackdrop').classList.add('open');
+    return;
+  }
+
+  const revealed = Boolean(r.server_seed);
+  const computedHash = revealed ? await sha256HexBrowser(r.server_seed) : null;
+  const okHash = revealed && computedHash === r.server_seed_hash;
+
+  const outcomeStr = r.outcome_value
+    ? (r.mode === 'double'
+        ? `Сектор #${r.outcome_value.winIdx} (${DOUBLE_SECTORS[Number(r.outcome_value.winIdx) % 15]?.color?.toUpperCase() || ''}) • ${r.spin_duration_ms} мс`
+        : `Точка взрыва: ${Number(r.outcome_value.crashAt || 1).toFixed(2)}x`)
+    : 'В процессе (исход спрятан на сервере до конца)';
+
+  box.innerHTML = `
+    <div class="promo-item-row"><span>Режим / ID раунда:</span><strong class="num">${String(r.mode).toUpperCase()} • ${r.id}</strong></div>
+    <div class="promo-item-row"><span>Проверка SHA-256:</span><strong>${revealed ? (okHash ? '✅ Совпадает с коммитом' : '⚠️ Несовпадение') : '🔒 Сид спрятан на сервере'}</strong></div>
+    <div class="promo-item-row"><span>Исход раунда:</span><strong style="color:var(--accent);" class="num">${outcomeStr}</strong></div>
+    <div class="field">
+      <label class="label">Server Seed Hash (до старта раунда)</label>
+      <input class="input" readonly value="${r.server_seed_hash || ''}" style="font-family:monospace;font-size:11px;">
+    </div>
+    <div class="field">
+      <label class="label">Server Seed (раскрывается после раунда)</label>
+      <input class="input" readonly value="${r.server_seed || 'Скрыт до завершения раунда'}" style="font-family:monospace;font-size:11px;">
+    </div>
+    <div class="row-2">
+      <div class="field">
+        <label class="label">Client Seed</label>
+        <input class="input" readonly value="${r.client_seed || 'betlove-server'}" style="font-family:monospace;font-size:11px;">
+      </div>
+      <div class="field">
+        <label class="label">Nonce</label>
+        <input class="input" readonly value="${r.nonce ?? 1}" style="font-family:monospace;font-size:11px;">
+      </div>
+    </div>
+  `;
+  document.getElementById('pfVerifyBackdrop').classList.add('open');
+}
+
+function injectProvablyFairButtons() {
+  const dblPanel = document.querySelector('#game247DoubleBox .panel');
+  if (dblPanel && !document.getElementById('pfAuditDblBtn')) {
+    const b = document.createElement('button');
+    b.id = 'pfAuditDblBtn';
+    b.type = 'button';
+    b.className = 'btn btn-secondary btn-sm btn-full';
+    b.style.marginTop = '8px';
+    b.textContent = '🔐 Provably Fair • Проверить раунд';
+    b.onclick = () => openProvablyFairAudit('double');
+    dblPanel.appendChild(b);
+  }
+  const crashPanel = document.querySelector('#game247CrashBox .panel');
+  if (crashPanel && !document.getElementById('pfAuditCrashBtn')) {
+    const b = document.createElement('button');
+    b.id = 'pfAuditCrashBtn';
+    b.type = 'button';
+    b.className = 'btn btn-secondary btn-sm btn-full';
+    b.style.marginTop = '8px';
+    b.textContent = '🔐 Provably Fair • Проверить краш';
+    b.onclick = () => openProvablyFairAudit('crash');
+    crashPanel.appendChild(b);
+  }
+}
+
 function drawDoubleRing() {
   const canvas = document.getElementById('doubleRingCanvas');
   if (!canvas) return;
@@ -3041,31 +3279,27 @@ function renderDoublePoolsUI() {
   });
 }
 
-function seedDoubleRoundBots() {
-  dblBets = { red: [], green: [], black: [] };
-  const nicks = ['donk_fan', 'Zweih_cs', 'StRoGo_vip', 'MirageB'];
-  nicks.forEach(u => {
-    if (Math.random() < 0.7) {
-      const r = Math.random();
-      const col = r < 0.45 ? 'red' : (r < 0.90 ? 'black' : 'green');
-      const st = [50, 100, 200][Math.floor(Math.random() * 3)];
-      dblBets[col].push({ username: u, stake: st, isMe: false });
-    }
-  });
-  renderDoublePoolsUI();
-}
-
 function placeDoubleBet(choice) {
-  if (dblPhase !== 'betting') { showToast('⏳ Ставки на этот спин уже закрыты'); return; }
+  if (!srvDoubleRound || srvDoubleRound.phase !== 'betting') {
+    showToast('⏳ Ставки на этот спин уже закрыты');
+    return;
+  }
   const stake = Number(document.getElementById('doubleStakeInput')?.value || 0);
-  const myTotalInRound = ['red', 'green', 'black'].reduce((acc, c) =>
-    acc + dblBets[c].filter(b => b.isMe).reduce((s, b) => s + b.stake, 0), 0);
+  const myTotalInRound = myDoubleBets
+    .filter(b => b.roundId === srvDoubleRound.id)
+    .reduce((s, b) => s + b.stake, 0);
 
   if (stake < 1 || (myTotalInRound + stake) > Number(userProfile?.balance || 0)) {
     showToast('⚠️ Проверь сумму ставки');
     return;
   }
-  dblBets[choice].push({ username: userProfile?.username || 'player', stake, isMe: true });
+  myDoubleBets.push({
+    roundId: srvDoubleRound.id,
+    color: choice,
+    stake,
+    username: userProfile?.username || 'player',
+    isMe: true
+  });
   playUiTone('click');
   renderDoublePoolsUI();
   showToast(`🎡 Ставка ${stake} BC принята на ${choice === 'red' ? 'Красное' : choice === 'green' ? 'Зеро' : 'Чёрное'}`);
@@ -3075,126 +3309,134 @@ let dblEngineStarted = false;
 function startDoubleEngine() {
   if (dblEngineStarted) return;
   dblEngineStarted = true;
-  seedDoubleRoundBots();
-  let lastT = performance.now();
+  injectProvablyFairButtons();
 
-  function step(now) {
-    const dt = (now - lastT) / 1000;
-    lastT = now;
+  function step() {
+    const r = srvDoubleRound;
+    if (r) {
+      const startedMs = new Date(r.started_at).getTime();
+      const elapsedMs = Math.max(0, getServerNowMs() - startedMs);
+      const twoPi = Math.PI * 2;
+      const stepAngle = twoPi / DOUBLE_SECTORS.length;
 
-    if (dblPhase === 'betting') {
-      // Медленный холостой ход кольца во время набора ставок
-      dblRingAngle += 0.14 * dt;
-      dblTimer = Math.max(0, dblTimer - dt);
-      if (document.getElementById('doublePhaseLabel')) document.getElementById('doublePhaseLabel').textContent = 'Набор ставок';
-      if (document.getElementById('doubleTimerLabel')) document.getElementById('doubleTimerLabel').textContent = `${dblTimer.toFixed(1)}с`;
-      if (dblTimer <= 0) {
-        launchDoubleWheelSpin();
+      if (srvDoubleHistory.length > 0) {
+        dblHistory = srvDoubleHistory.map(row => {
+          const idx = Number(row.outcome_value?.winIdx ?? 1) % DOUBLE_SECTORS.length;
+          return DOUBLE_SECTORS[idx]?.color || 'red';
+        });
+      }
+
+      const roundBots = getBotsForServerRound(r.id);
+      const visibleBots = r.phase === 'betting'
+        ? roundBots.filter(b => elapsedMs >= b.delayMs)
+        : roundBots;
+      dblBets = { red: [], green: [], black: [] };
+      visibleBots.forEach(b => dblBets[b.color].push(b));
+      myDoubleBets.filter(b => b.roundId === r.id).forEach(b => dblBets[b.color].push(b));
+
+      if (r.phase === 'betting') {
+        dblPhase = 'betting';
+        const leftSec = Math.max(0, (8000 - elapsedMs) / 1000);
+        dblTimer = Number(leftSec.toFixed(1));
+        dblRingAngle = ((elapsedMs / 1000) * 0.14) % twoPi;
+        dblSpinStartRecordedForId = null;
+
+        ['dblBtnRed', 'dblBtnGreen', 'dblBtnBlack'].forEach(id => {
+          const b = document.getElementById(id);
+          if (b) b.disabled = leftSec <= 0.1;
+        });
+        if (document.getElementById('doublePhaseLabel')) document.getElementById('doublePhaseLabel').textContent = 'Набор ставок';
+        if (document.getElementById('doubleTimerLabel')) document.getElementById('doubleTimerLabel').textContent = `${leftSec.toFixed(1)}с`;
+
+      } else if (r.phase === 'spinning') {
+        dblPhase = 'spinning';
+        ['dblBtnRed', 'dblBtnGreen', 'dblBtnBlack'].forEach(id => {
+          const b = document.getElementById(id);
+          if (b) b.disabled = true;
+        });
+
+        if (dblSpinStartRecordedForId !== r.id) {
+          dblSpinStartRecordedForId = r.id;
+          dblSpinStartAngle = ((8000 / 1000) * 0.14) % twoPi;
+        }
+
+        const durMs = Math.max(5000, Number(r.spin_duration_ms || 6000));
+        const p = Math.min(1, elapsedMs / durMs);
+        const ease = 1 - Math.pow(1 - p, 4.4);
+        dblRingAngle = dblSpinStartAngle + (twoPi * 5.6) * ease;
+
+        const curSec = getDoubleTopSectorIndex(dblRingAngle);
+        if (curSec !== dblLastTickIdx) {
+          dblLastTickIdx = curSec;
+          if (!document.hidden && currentTab === 'events' && subMode === 'games247' && game247Tab === 'double') {
+            Sfx.tick(1 + (1 - p) * 0.35);
+          }
+        }
+        if (document.getElementById('doublePhaseLabel')) document.getElementById('doublePhaseLabel').textContent = 'Вращение...';
+        if (document.getElementById('doubleTimerLabel')) {
+          document.getElementById('doubleTimerLabel').textContent = `${Math.max(0, (durMs - elapsedMs) / 1000).toFixed(1)}с`;
+        }
+
+      } else if (r.phase === 'finished') {
+        dblPhase = 'result';
+        const winIdx = Number(r.outcome_value?.winIdx ?? 1) % DOUBLE_SECTORS.length;
+        const offsetRatio = Number(r.outcome_value?.offsetRatio ?? 0.5);
+        const targetRel = winIdx * stepAngle + offsetRatio * stepAngle;
+        const targetNorm = (twoPi - targetRel) % twoPi;
+        dblRingAngle = targetNorm;
+
+        const sec = DOUBLE_SECTORS[winIdx];
+        const mult = sec.color === 'green' ? 14 : 2;
+        const colorRu = sec.color === 'green' ? '🟩 Зеро 14x' : (sec.color === 'red' ? '🟥 Красное 2x' : '⬛ Чёрное 2x');
+
+        if (document.getElementById('doublePhaseLabel')) document.getElementById('doublePhaseLabel').textContent = 'Выпало';
+        if (document.getElementById('doubleTimerLabel')) document.getElementById('doubleTimerLabel').textContent = sec.label;
+
+        if (!settledDoubleIds.has(r.id)) {
+          settledDoubleIds.add(r.id);
+          const roundUserBets = myDoubleBets.filter(b => b.roundId === r.id);
+          if (roundUserBets.length > 0) {
+            const totalStake = roundUserBets.reduce((a, b) => a + b.stake, 0);
+            const totalPayout = roundUserBets
+              .filter(b => b.color === sec.color)
+              .reduce((a, b) => a + Number((b.stake * mult).toFixed(2)), 0);
+
+            doubleSessionNet = Number((doubleSessionNet + (totalPayout - totalStake)).toFixed(2));
+            const sesBadge = document.getElementById('doubleSessionNetBadge');
+            if (sesBadge) {
+              sesBadge.textContent = `Сессия: ${doubleSessionNet > 0 ? '+' : ''}${doubleSessionNet.toFixed(2)} BC`;
+              sesBadge.style.color = doubleSessionNet >= 0 ? 'var(--green)' : 'var(--red)';
+            }
+
+            if (totalPayout > 0) {
+              playUiTone('win');
+              triggerHaptic(24);
+              showToast(`🎡 Выпало ${colorRu}! Выигрыш +${totalPayout} BC!`);
+            } else {
+              playUiTone('boom');
+              showToast(`🎡 Выпало ${colorRu} • Минус`);
+            }
+
+            sb.rpc('play_arcade_247', {
+              p_game: 'Neon Double',
+              p_stake: totalStake,
+              p_payout: totalPayout,
+              p_label: `Раунд ${r.id}: ${sec.color} (${mult}x)`
+            }).then(() => syncAllCloudData(false));
+
+            myDoubleBets = myDoubleBets.filter(b => b.roundId !== r.id);
+          }
+        }
       }
     }
 
-    drawDoubleRing();
+    if (!document.hidden && currentTab === 'events' && subMode === 'games247' && game247Tab === 'double') {
+      renderDoublePoolsUI();
+      drawDoubleRing();
+    }
     requestAnimationFrame(step);
   }
   requestAnimationFrame(step);
-}
-
-function launchDoubleWheelSpin() {
-  dblPhase = 'spinning';
-  if (document.getElementById('doublePhaseLabel')) document.getElementById('doublePhaseLabel').textContent = 'Вращение...';
-  if (document.getElementById('doubleTimerLabel')) document.getElementById('doubleTimerLabel').textContent = '🎡';
-  ['dblBtnRed', 'dblBtnGreen', 'dblBtnBlack'].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = true; });
-
-  const winIdx = Math.floor(Math.random() * DOUBLE_SECTORS.length);
-  const stepAngle = (Math.PI * 2) / DOUBLE_SECTORS.length;
-  // Остановка в случайной точке внутри сектора (12%..88% ширины, не по центру!)
-  const randomOffsetInSector = (0.12 + Math.random() * 0.76) * stepAngle;
-  const targetRel = winIdx * stepAngle + randomOffsetInSector;
-  const twoPi = Math.PI * 2;
-  const targetNorm = (twoPi - targetRel) % twoPi;
-
-  const curNorm = ((dblRingAngle % twoPi) + twoPi) % twoPi;
-  let delta = targetNorm - curNorm;
-  if (delta < 0) delta += twoPi;
-  const totalTravel = twoPi * 5 + delta;
-
-  const startAngle = dblRingAngle;
-  const duration = 5400;
-  const t0 = performance.now();
-
-  function anim(now) {
-    const p = Math.min(1, (now - t0) / duration);
-    const ease = 1 - Math.pow(1 - p, 5);
-    dblRingAngle = startAngle + totalTravel * ease;
-
-    const curSec = getDoubleTopSectorIndex(dblRingAngle);
-    if (curSec !== dblLastTickIdx) {
-      dblLastTickIdx = curSec;
-      if (currentTab === 'events' && subMode === 'games247' && game247Tab === 'double') {
-        Sfx.tick(1 + (1 - p) * 0.35);
-      }
-    }
-
-    if (p < 1) {
-      requestAnimationFrame(anim);
-    } else {
-      finishDoubleWheelSpin(winIdx);
-    }
-  }
-  requestAnimationFrame(anim);
-}
-
-async function finishDoubleWheelSpin(winIdx) {
-  dblPhase = 'result';
-  const sec = DOUBLE_SECTORS[winIdx];
-  const mult = sec.color === 'green' ? 14 : 2;
-  const colorRu = sec.color === 'green' ? '🟩 Зеро 14x' : (sec.color === 'red' ? '🟥 Красное 2x' : '⬛ Чёрное 2x');
-
-  if (document.getElementById('doublePhaseLabel')) document.getElementById('doublePhaseLabel').textContent = 'Выпало';
-  if (document.getElementById('doubleTimerLabel')) document.getElementById('doubleTimerLabel').textContent = sec.label;
-
-  dblHistory.unshift(sec.color);
-  if (dblHistory.length > 20) dblHistory.pop();
-  renderDoublePoolsUI();
-
-  const myBetsAll = ['red', 'green', 'black'].flatMap(c => dblBets[c].filter(b => b.isMe).map(b => ({ color: c, stake: b.stake })));
-  if (myBetsAll.length > 0) {
-    const totalStake = myBetsAll.reduce((a, b) => a + b.stake, 0);
-    const totalPayout = myBetsAll
-      .filter(b => b.color === sec.color)
-      .reduce((a, b) => a + Number((b.stake * mult).toFixed(2)), 0);
-
-    doubleSessionNet = Number((doubleSessionNet + (totalPayout - totalStake)).toFixed(2));
-    const sesBadge = document.getElementById('doubleSessionNetBadge');
-    if (sesBadge) {
-      sesBadge.textContent = `Сессия: ${doubleSessionNet > 0 ? '+' : ''}${doubleSessionNet.toFixed(2)} BC`;
-      sesBadge.style.color = doubleSessionNet >= 0 ? 'var(--green)' : 'var(--red)';
-    }
-
-    if (totalPayout > 0) {
-      playUiTone('win');
-      triggerHaptic(24);
-      showToast(`🎡 Выпало ${colorRu}! Выигрыш +${totalPayout} BC!`);
-    } else {
-      playUiTone('boom');
-      showToast(`🎡 Выпало ${colorRu} • Минус`);
-    }
-
-    await sb.rpc('play_arcade_247', {
-      p_game: 'Neon Double',
-      p_stake: totalStake,
-      p_payout: totalPayout,
-      p_label: `Выпало: ${sec.color} (${mult}x)`
-    });
-    await syncAllCloudData(false);
-  }
-
-  setTimeout(() => {
-    dblPhase = 'betting';
-    dblTimer = 10.0;
-    ['dblBtnRed', 'dblBtnGreen', 'dblBtnBlack'].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = false; });
-    seedDoubleRoundBots();
-  }, 2800);
 }
 
 /* Нарды */
@@ -3233,7 +3475,7 @@ async function playNardyRound() {
   isNardyRolling = true;
   nardyLastRoundPicks = JSON.parse(JSON.stringify(nardyPicks));
   renderNardyTab();
-  document.getElementById('nardyRoundStatus').textContent = '🎲 Бросок...';
+  document.getElementById('nardyRoundStatus').textContent = '🎲 Бросок на сервере...';
   const redBox = document.getElementById('redDieBox'), yellowBox = document.getElementById('yellowDieBox');
   redBox.classList.add('rolling'); yellowBox.classList.add('rolling');
 
@@ -3625,7 +3867,7 @@ function openMatchSheet(eventId) {
       </div>
       <button class="btn btn-secondary btn-sm" onclick="closeSheet('matchSheetBackdrop')">✕</button>
     </div>
-    ${isLocked ? '<div style="font-size:11.5px;color:var(--red);margin-bottom:8px;">🔒 Приём ставок на этот матч закрыт</div>' : ''}
+    ${isLocked ? '<div style="font-size:11.5px;color:var(--red);margin-bottom:8px;">🔒 Матч начался, приём ставок закрыт сервером</div>' : ''}
     ${extras.map(mkt => `
       <div class="sheet-mkt-box">
         <div class="sheet-mkt-head"><span>${mkt.name}</span></div>
@@ -3776,7 +4018,7 @@ async function placeBet() {
   await syncAllCloudData(false);
   triggerHaptic(20); playUiTone('win');
 
-  document.getElementById('animBetBadge').textContent = 'ПАРИ ПРИНЯТО';
+  document.getElementById('animBetBadge').textContent = 'ПАРИ ПРИНЯТО СЕРВЕРОМ';
   document.getElementById('animBetTitle').textContent = `${typeLabel} • Кэф ${totalOdd.toFixed(2)}x`;
   document.getElementById('animBetStake').textContent = `Ставка: ${formatShort(stake)} ${isFb ? 'ФР' : 'BC'}`;
   document.getElementById('animBetWinSub').textContent = 'Возможный выигрыш';
@@ -4878,338 +5120,23 @@ function closeSheetOnBackdrop(e, id) { if (e.target.id === id) closeSheet(id); }
   }
 })();
 
-setInterval(() => { if (currentUser) syncAllCloudData(false); }, 15000);
-
-// =========================================================
-// PROVABLY FAIR (SHA-256) + SUPABASE live_rounds SYNC
-// =========================================================
-(() => {
-  const PF_STORAGE_CLIENT_SEED = 'betlove_pf_client_seed';
-  let pfLiveChannel = null;
-  let pfCurrentRound = null;
-  let pfActiveServerSeed = null;
-  let pfLastHistory = [];
-  let pfSpinAnimRunning = false;
-  let pfLastSettledRoundId = null;
-
-  function bytesToHex(buf) {
-    return Array.from(new Uint8Array(buf))
-      .map(b => b.toString(16).padStart(2, '0'))
-      .join('');
+setInterval(() => {
+  if (currentUser) {
+    syncAllCloudData(false);
+    if (!document.hidden) syncServerLiveRounds();
   }
-
-  function generateHexSeed(byteLen = 32) {
-    const arr = new Uint8Array(byteLen);
-    crypto.getRandomValues(arr);
-    return bytesToHex(arr);
+}, 15000);
+setInterval(() => {
+  if (currentUser && !document.hidden && subMode === 'games247') {
+    syncServerLiveRounds();
   }
-
-  async function sha256Hex(inputStr) {
-    const enc = new TextEncoder().encode(String(inputStr));
-    const digest = await crypto.subtle.digest('SHA-256', enc);
-    return bytesToHex(digest);
+}, 2500);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && currentUser) {
+    syncServerLiveRounds();
+    syncAllCloudData(false);
   }
-
-  // Uniform float in [0, 1) derived from SHA-256(serverSeed:clientSeed:nonce)
-  async function pfUniformFloat(serverSeed, clientSeed, nonce) {
-    const hashHex = await sha256Hex(`${serverSeed}:${clientSeed}:${nonce}`);
-    const int32 = parseInt(hashHex.slice(0, 8), 16) >>> 0;
-    return { float01: int32 / 0x100000000, hashHex };
-  }
-
-  function getClientSeed() {
-    let cs = localStorage.getItem(PF_STORAGE_CLIENT_SEED);
-    if (!cs) {
-      cs = 'player_' + generateHexSeed(8);
-      localStorage.setItem(PF_STORAGE_CLIENT_SEED, cs);
-    }
-    return cs;
-  }
-
-  function ensurePfModal() {
-    if (document.getElementById('pfVerifyModalBackdrop')) return;
-    const el = document.createElement('div');
-    el.id = 'pfVerifyModalBackdrop';
-    el.className = 'sheet-backdrop';
-    el.onclick = (e) => { if (e.target.id === 'pfVerifyModalBackdrop') el.classList.remove('open'); };
-    el.innerHTML = `
-      <div class="sheet" style="max-width:460px;">
-        <div class="sheet-handle"></div>
-        <div class="panel-title" style="margin-bottom:8px;">
-          <span>🔐 Проверка честности (Provably Fair)</span>
-          <button class="btn btn-secondary btn-sm" onclick="document.getElementById('pfVerifyModalBackdrop').classList.remove('open')">✕</button>
-        </div>
-        <div class="panel-sub">Хеш раунда фиксируется до старта, а открытый сид раскрывается после завершения.</div>
-        <div id="pfVerifyBody" style="font-size:12px;display:flex;flex-direction:column;gap:8px;"></div>
-      </div>
-    `;
-    document.body.appendChild(el);
-  }
-
-  window.openPfVerifyModal = async function (roundObj) {
-    ensurePfModal();
-    const r = roundObj || pfLastHistory[0] || pfCurrentRound;
-    const box = document.getElementById('pfVerifyBody');
-    if (!box) return;
-    if (!r) {
-      box.innerHTML = `<div class="empty-box"><div class="empty-desc">Пока нет завершённых раундов для проверки.</div></div>`;
-      document.getElementById('pfVerifyModalBackdrop').classList.add('open');
-      return;
-    }
-
-    const canReveal = Boolean(r.server_seed);
-    const computedHash = canReveal ? await sha256Hex(r.server_seed) : null;
-    const hashMatch = canReveal && computedHash === r.server_seed_hash;
-    const calcOutcome = canReveal ? (await pfUniformFloat(r.server_seed, r.client_seed, r.nonce)).float01 : null;
-
-    box.innerHTML = `
-      <div class="promo-item-row"><span>Режим / Раунд:</span><strong class="num">${r.mode || 'double'} #${r.nonce || 1}</strong></div>
-      <div class="promo-item-row"><span>Статус:</span><strong>${canReveal ? (hashMatch ? '✅ Хеш подтверждён' : '⚠️ Ошибка хеша') : '🔒 Раунд ещё не раскрыт'}</strong></div>
-      <div class="field">
-        <label class="label">Server Seed Hash (до старта)</label>
-        <input class="input" readonly value="${r.server_seed_hash || ''}" style="font-family:monospace;font-size:11px;">
-      </div>
-      <div class="field">
-        <label class="label">Server Seed (раскрывается после раунда)</label>
-        <input class="input" readonly value="${r.server_seed || 'Скрыт до конца раунда'}" style="font-family:monospace;font-size:11px;">
-      </div>
-      <div class="row-2">
-        <div class="field">
-          <label class="label">Client Seed</label>
-          <input class="input" readonly value="${r.client_seed || ''}" style="font-family:monospace;font-size:11px;">
-        </div>
-        <div class="field">
-          <label class="label">Nonce</label>
-          <input class="input" readonly value="${r.nonce ?? 1}" style="font-family:monospace;font-size:11px;">
-        </div>
-      </div>
-      ${canReveal ? `
-        <div class="promo-item-row">
-          <span>Число [0, 1) из SHA-256:</span>
-          <strong class="num" style="color:var(--accent);">${Number(calcOutcome).toFixed(8)}</strong>
-        </div>
-      ` : ''}
-    `;
-    document.getElementById('pfVerifyModalBackdrop').classList.add('open');
-  };
-
-  function injectPfButtonIntoDouble() {
-    const box = document.getElementById('game247DoubleBox');
-    if (!box || document.getElementById('pfDoubleVerifyBtn')) return;
-    const btn = document.createElement('button');
-    btn.id = 'pfDoubleVerifyBtn';
-    btn.type = 'button';
-    btn.className = 'btn btn-secondary btn-sm';
-    btn.style.marginTop = '8px';
-    btn.style.width = '100%';
-    btn.textContent = '🔐 Проверить честность раунда (Provably Fair)';
-    btn.onclick = () => window.openPfVerifyModal();
-    box.querySelector('.panel')?.appendChild(btn);
-  }
-
-  async function createPfDoubleRoundInDb(nextNonce = 1) {
-    if (!sb) return null;
-    const serverSeed = generateHexSeed(32);
-    const serverSeedHash = await sha256Hex(serverSeed);
-    const clientSeed = getClientSeed();
-    const spinDurationMs = Math.floor(5000 + Math.random() * 3000); // 5000..8000ms
-    const uSec = await pfUniformFloat(serverSeed, clientSeed, nextNonce);
-    const uOff = await pfUniformFloat(serverSeed, clientSeed, Number(nextNonce) + 1);
-
-    // 15 sectors: 0 = green (14x), odd = red (2x), even = black (2x)
-    const winIdx = Math.floor(uSec.float01 * DOUBLE_SECTORS.length);
-    const offsetRatio = 0.15 + uOff.float01 * 0.70;
-    const roundId = `dbl_${Date.now()}_${nextNonce}`;
-
-    pfActiveServerSeed = serverSeed;
-
-    const payload = {
-      id: roundId,
-      mode: 'double',
-      phase: 'betting',
-      server_seed_hash: serverSeedHash,
-      server_seed: null,
-      client_seed: clientSeed,
-      nonce: nextNonce,
-      spin_duration_ms: spinDurationMs,
-      outcome_value: { winIdx, offsetRatio, color: DOUBLE_SECTORS[winIdx].color },
-      started_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
-    };
-
-    const { data, error } = await sb.from('live_rounds').insert(payload).select().single();
-    if (!error && data) {
-      pfCurrentRound = data;
-      return data;
-    }
-    pfCurrentRound = payload;
-    return payload;
-  }
-
-  async function spinPfDoubleRound(roundRow) {
-    if (!roundRow || pfSpinAnimRunning) return;
-    pfSpinAnimRunning = true;
-    dblPhase = 'spinning';
-    ['dblBtnRed', 'dblBtnGreen', 'dblBtnBlack'].forEach(id => {
-      const b = document.getElementById(id);
-      if (b) b.disabled = true;
-    });
-    if (document.getElementById('doublePhaseLabel')) document.getElementById('doublePhaseLabel').textContent = 'Вращение...';
-
-    const durationMs = Math.min(8000, Math.max(5000, Number(roundRow.spin_duration_ms || 6000)));
-    const winIdx = Number(roundRow.outcome_value?.winIdx ?? 1) % DOUBLE_SECTORS.length;
-    const offsetRatio = Number(roundRow.outcome_value?.offsetRatio ?? 0.5);
-
-    if (sb && roundRow.id) {
-      await sb.from('live_rounds')
-        .update({ phase: 'spinning', updated_at: new Date().toISOString() })
-        .eq('id', roundRow.id)
-        .catch(() => {});
-    }
-
-    const stepAngle = (Math.PI * 2) / DOUBLE_SECTORS.length;
-    const targetRel = winIdx * stepAngle + offsetRatio * stepAngle;
-    const twoPi = Math.PI * 2;
-    const targetNorm = (twoPi - targetRel) % twoPi;
-    const curNorm = ((dblRingAngle % twoPi) + twoPi) % twoPi;
-    let delta = targetNorm - curNorm;
-    if (delta < 0) delta += twoPi;
-    const totalTravel = twoPi * 5 + delta;
-    const startAngle = dblRingAngle;
-    const t0 = performance.now();
-
-    function step(now) {
-      const p = Math.min(1, (now - t0) / durationMs);
-      dblRingAngle = startAngle + totalTravel * (1 - Math.pow(1 - p, 4.5));
-      const curSec = getDoubleTopSectorIndex(dblRingAngle);
-      if (curSec !== dblLastTickIdx) {
-        dblLastTickIdx = curSec;
-        if (currentTab === 'events' && subMode === 'games247' && game247Tab === 'double') {
-          Sfx.tick(1 + (1 - p) * 0.35);
-        }
-      }
-      if (document.getElementById('doubleTimerLabel')) {
-        document.getElementById('doubleTimerLabel').textContent = `${Math.max(0, (durationMs - (now - t0)) / 1000).toFixed(1)}с`;
-      }
-      drawDoubleRing();
-      if (p < 1) {
-        requestAnimationFrame(step);
-      } else {
-        completePfDoubleRound(roundRow, winIdx);
-      }
-    }
-    requestAnimationFrame(step);
-  }
-
-  async function completePfDoubleRound(roundRow, winIdx) {
-    const revealedSeed = pfActiveServerSeed || roundRow.server_seed || generateHexSeed(32);
-    if (sb && roundRow.id) {
-      await sb.from('live_rounds')
-        .update({
-          phase: 'finished',
-          server_seed: revealedSeed,
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', roundRow.id)
-        .catch(() => {});
-    }
-
-    pfLastHistory.unshift({ ...roundRow, phase: 'finished', server_seed: revealedSeed });
-    if (pfLastHistory.length > 20) pfLastHistory.pop();
-
-    await finishDoubleWheelSpin(winIdx);
-    pfSpinAnimRunning = false;
-
-    setTimeout(async () => {
-      dblPhase = 'betting';
-      dblTimer = 8.0;
-      dblBets = { red: [], green: [], black: [] };
-      ['dblBtnRed', 'dblBtnGreen', 'dblBtnBlack'].forEach(id => {
-        const b = document.getElementById(id);
-        if (b) b.disabled = false;
-      });
-      renderDoublePoolsUI();
-      const nextNonce = Number(roundRow.nonce || 0) + 1;
-      await createPfDoubleRoundInDb(nextNonce);
-    }, 2400);
-  }
-
-  async function subscribeLiveRoundsSync() {
-    if (!sb || pfLiveChannel) return;
-    pfLiveChannel = sb.channel('betlove-live-rounds-channel')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'live_rounds' }, (payload) => {
-        const row = payload.new;
-        if (!row || row.mode !== 'double') return;
-        pfCurrentRound = row;
-        if (row.phase === 'spinning' && !pfSpinAnimRunning && pfLastSettledRoundId !== row.id) {
-          pfLastSettledRoundId = row.id;
-          spinPfDoubleRound(row);
-        } else if (row.phase === 'finished' && row.server_seed) {
-          pfLastHistory.unshift(row);
-          if (pfLastHistory.length > 20) pfLastHistory.pop();
-        }
-      })
-      .subscribe();
-
-    const { data: latest } = await sb
-      .from('live_rounds')
-      .select('*')
-      .eq('mode', 'double')
-      .order('started_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    if (latest && latest.phase === 'betting') {
-      pfCurrentRound = latest;
-    } else {
-      await createPfDoubleRoundInDb((Number(latest?.nonce) || 0) + 1);
-    }
-  }
-
-  window.startDoubleEngine = function () {
-    if (dblEngineStarted) return;
-    dblEngineStarted = true;
-    injectPfButtonIntoDouble();
-    seedDoubleRoundBots();
-    subscribeLiveRoundsSync();
-    let lastT = performance.now();
-
-    function loop(now) {
-      const dt = (now - lastT) / 1000;
-      lastT = now;
-
-      if (dblPhase === 'betting' && !pfSpinAnimRunning) {
-        dblRingAngle += 0.14 * dt;
-        dblTimer = Math.max(0, Number((dblTimer - dt).toFixed(1)));
-        if (document.getElementById('doublePhaseLabel')) document.getElementById('doublePhaseLabel').textContent = 'Набор ставок';
-        if (document.getElementById('doubleTimerLabel')) document.getElementById('doubleTimerLabel').textContent = `${dblTimer.toFixed(1)}с`;
-
-        if (dblTimer <= 0) {
-          const activeR = pfCurrentRound || {
-            id: `dbl_${Date.now()}`,
-            mode: 'double',
-            phase: 'spinning',
-            server_seed_hash: '',
-            client_seed: getClientSeed(),
-            nonce: 1,
-            spin_duration_ms: Math.floor(5000 + Math.random() * 3000),
-            outcome_value: { winIdx: Math.floor(Math.random() * DOUBLE_SECTORS.length), offsetRatio: 0.5 }
-          };
-          spinPfDoubleRound(activeR);
-        }
-      }
-
-      drawDoubleRing();
-      requestAnimationFrame(loop);
-    }
-    requestAnimationFrame(loop);
-  };
-
-  document.addEventListener('DOMContentLoaded', () => {
-    injectPfButtonIntoDouble();
-  });
-})();
-
+});
 </script>
 </body>
 </html>
